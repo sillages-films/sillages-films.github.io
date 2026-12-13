@@ -7,12 +7,12 @@
 
 ## Pages
 
-- [Home](https://a6m0-design.github.io/sillages/): the three worlds, the showreel and the contact.
-- [Yacht](https://a6m0-design.github.io/sillages/yacht.html): superyachts, regattas and life on deck.
-- [Automotive](https://a6m0-design.github.io/sillages/auto.html): launch films, track days and collector cars.
-- [Aviation](https://a6m0-design.github.io/sillages/aviation.html): private jets, take-offs and life on board.
+- [Home](https://sillages-films.github.io/): the three worlds, the showreel and the contact.
+- [Yacht](https://sillages-films.github.io/yacht.html): superyachts, regattas and life on deck.
+- [Automotive](https://sillages-films.github.io/auto.html): launch films, track days and collector cars.
+- [Aviation](https://sillages-films.github.io/aviation.html): private jets, take-offs and life on board.
 
 ## Optional
 
-- [Legal notice](https://a6m0-design.github.io/sillages/legal.html)
-- [Privacy policy](https://a6m0-design.github.io/sillages/privacy.html)
+- [Legal notice](https://sillages-films.github.io/legal.html)
+- [Privacy policy](https://sillages-films.github.io/privacy.html)

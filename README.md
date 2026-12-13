@@ -81,7 +81,7 @@ C'est le seul fichier à toucher.
 
 ## En ligne
 
-Le site est publié avec GitHub Pages : **https://a6m0-design.github.io/sillages/** (dépôt `A6M0-design/sillages`, branche `main`).
+Le site est publié avec GitHub Pages : **https://sillages-films.github.io/** (dépôt `sillages-films/sillages-films.github.io`, branche `main`).
 Pour publier une modification : augmenter `version` dans `config.js` (et le `?v=` des fichiers si le code a changé), puis
 `git add -A && git commit -m "…" && git push`. Le site en ligne se met à jour en une à deux minutes.
 
@@ -96,7 +96,7 @@ Pour publier une modification : augmenter `version` dans `config.js` (et le `?v=
 - `?debug` ne répond qu'en local. Three.js (WebGL) n'est téléchargé que sur ordinateur.
 - **SEO** : titre, description, canonical, Open Graph (`assets/brand/og-image.jpg`, 1200 × 630) sur chaque page,
   données structurées (Organization) sur l'accueil, `404.html`, `robots.txt`, `sitemap.xml`, `llms.txt`.
-  Les adresses absolues visent `https://a6m0-design.github.io/sillages/` : à remplacer partout le jour d'un nom de domaine.
+  Les adresses absolues visent `https://sillages-films.github.io/` : à remplacer partout le jour d'un nom de domaine.
 
 ## À compléter
 

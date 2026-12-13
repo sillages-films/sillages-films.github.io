@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://a6m0-design.github.io/sillages/sitemap.xml
+Sitemap: https://sillages-films.github.io/sitemap.xml
