@@ -23,7 +23,7 @@ Le dépôt est public, sinon le site gratuit ne fonctionne pas. Tout ce qui est 
 
 - Jamais de mot de passe, clé, contrat, devis, facture ni coordonnées de client.
 - Jamais de musique sous droits (la piste TRON reste dans le dossier iCloud partagé).
-- Le numéro WhatsApp est codé dans `config.js` (`whatsapp.code` : chiffres à l'envers, puis base64). Ne jamais l'écrire en clair dans un fichier du dépôt.
+- Le numéro WhatsApp est codé dans `config.js` (`whatsapp.code`, décodé dans `assets/js/i18n.js`). Ne jamais l'écrire en clair dans un fichier du dépôt.
 - Vérifier qu'une photo ne contient pas de position GPS avant de l'ajouter.
 
 ## Charte

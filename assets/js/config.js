@@ -3,7 +3,7 @@
  *  CONFIGURATION DU SITE — le seul fichier à modifier
  * ─────────────────────────────────────────────────────────────
  *  · Nom de marque : `brand` (le logo, lui, est un dessin : assets/brand/)
- *  · WhatsApp     : numéro codé (chiffres à l'envers, puis base64) : il n'apparaît en clair ni dans le code ni sur GitHub
+ *  · WhatsApp     : numéro codé : il n'apparaît en clair ni dans le code ni sur GitHub
  *  · Médias       : voir le bloc `media` plus bas (chemins relatifs au dossier v3).
  *                   Tant qu'un emplacement est null, un bloc étiqueté s'affiche.
  *  · Juridique    : remplacer chaque "[À COMPLÉTER]"
