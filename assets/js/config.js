@@ -3,7 +3,7 @@
  *  CONFIGURATION DU SITE — le seul fichier à modifier
  * ─────────────────────────────────────────────────────────────
  *  · Nom de marque : `brand` (le logo, lui, est un dessin : assets/brand/)
- *  · WhatsApp     : numéro au format international, sans + ni espaces
+ *  · WhatsApp     : numéro codé (chiffres à l'envers, puis base64) : il n'apparaît en clair ni dans le code ni sur GitHub
  *  · Médias       : voir le bloc `media` plus bas (chemins relatifs au dossier v3).
  *                   Tant qu'un emplacement est null, un bloc étiqueté s'affiche.
  *  · Juridique    : remplacer chaque "[À COMPLÉTER]"
@@ -20,8 +20,7 @@ window.SITE = {
   year: 2026,
 
   whatsapp: {
-    number: "[numéro retiré]",
-    display: "[numéro retiré]",
+    code: "NzAyOTI2Njg0MjM=",
   },
 
   social: {
@@ -32,7 +31,7 @@ window.SITE = {
     status: "[À COMPLÉTER — ex. Entrepreneurs individuels / SAS]",
     siret: "[À COMPLÉTER]",
     address: "[À COMPLÉTER — adresse postale]",
-    email: "[À COMPLÉTER — contact@domaine.com]",
+    email: "sillages.films@gmail.com",
     director: "Romeo [NOM] · Valentin [NOM]",
     host: "[À COMPLÉTER — ex. Netlify, Inc.]",
     hostAddress: "[À COMPLÉTER — adresse de l'hébergeur]",

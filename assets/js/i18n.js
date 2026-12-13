@@ -26,7 +26,8 @@ export function t(key, l = current) {
 }
 
 export function waLink(message) {
-  return `https://wa.me/${SITE.whatsapp.number}?text=${encodeURIComponent(message)}`;
+  const n = atob(SITE.whatsapp.code).split("").reverse().join("");
+  return `https://wa.me/${n}?text=${encodeURIComponent(message)}`;
 }
 
 function pick(obj, path) {
@@ -47,7 +48,6 @@ export function applyI18n(root = document, l = current) {
   root.querySelectorAll("[data-brand]").forEach((el) => { el.textContent = SITE.brand; });
   root.querySelectorAll("[data-year]").forEach((el) => { el.textContent = SITE.year; });
   root.querySelectorAll("[data-wa]").forEach((el) => { el.href = waLink(t(el.dataset.wa, l)); });
-  root.querySelectorAll("[data-wa-display]").forEach((el) => { el.textContent = SITE.whatsapp.display; });
   root.querySelectorAll("[data-social]").forEach((el) => { el.href = SITE.social[el.dataset.social] || "#"; });
   root.querySelectorAll("[data-project]").forEach((el) => {
     const v = pick(SITE.projects, el.dataset.project);

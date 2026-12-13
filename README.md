@@ -58,7 +58,7 @@ C'est le seul fichier à toucher.
   les navigateurs qui gardaient l'ancienne en mémoire reprennent la nouvelle. (Après une modification du code,
   augmenter aussi le `?v=` des fichiers `.js` / `.css`, dans les pages HTML et les `import`.)
 
-- **WhatsApp** : `whatsapp.number` (format international sans + ni espaces, ex. `33612345678`) et `whatsapp.display`.
+- **WhatsApp** : `whatsapp.code`, le numéro codé pour ne jamais apparaître en clair. Pour le changer, demander à Claude de recoder le nouveau numéro.
 - **Vidéos et photos** : bloc `media`, un bloc par univers (`yacht`, `auto`, `aviation`) :
   - `landing` : panneau vertical du triptyque (9:16 ; pour l'automobile, montage de plans du film Drive City :
     portière ouverte, virage devant DriveCity, feux arrière, arrivée, départ), `hero` : plein écran (fond liquide de la liste, tête de page), `about` : fond d'About Us
@@ -100,7 +100,7 @@ Pour publier une modification : augmenter `version` dans `config.js` (et le `?v=
 
 ## À compléter
 
-- Ajouter les portraits de Romeo et Valentin et des photos Aviation. (WhatsApp : [numéro retiré] ; Instagram : @sillages.films.)
+- Ajouter les portraits de Romeo et Valentin et des photos Aviation. (Instagram : @sillages.films.)
 - Faire relire les mentions légales et la politique de confidentialité (ce sont des modèles, pas un avis juridique).
 
 ## Tests utiles
