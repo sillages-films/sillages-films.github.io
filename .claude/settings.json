@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && if out=$(git pull --ff-only -q 2>&1); then echo \"Site SILLAGES : derniere version recuperee depuis GitHub.\"; else echo \"Site SILLAGES : la recuperation automatique a echoue, le dire a l'utilisateur avant toute modification. Detail : $out\"; fi",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
