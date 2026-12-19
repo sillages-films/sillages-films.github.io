@@ -2,9 +2,10 @@
  * Pages univers : titre-masque qui libère la vidéo, About Us mot à mot, portraits en profondeur,
  * galerie WebGL, photos en défilement horizontal, univers suivant qui s'approche.
  */
-import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=27";
-import { reveals } from "./reveal.js?v=27";
-import { playSlot } from "../media.js?v=27";
+import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=28";
+import { reveals } from "./reveal.js?v=28";
+import { playSlot, filmReel } from "../media.js?v=28";
+import { createCarousel } from "./carousel.js?v=28";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
@@ -58,7 +59,8 @@ export function initCategory(ctx) {
     ST.create({ trigger: hero, start: "top top", end: "+=130%", pin: true, scrub: 1, animation: ht });
 
     /* ─── ABOUT ─── */
-    const text = root.querySelector(".c-about__text");
+    const text = root.querySelector(".c-about__text"); // absent sur téléphone tenu droit
+    if (text) {
     const sw = splitWords(text);
     splits.push(sw);
     gsap.to(sw.words, {
@@ -83,6 +85,7 @@ export function initCategory(ctx) {
       yPercent: 10, ease: "none",
       scrollTrigger: { trigger: root.querySelector(".c-about"), start: "top bottom", end: "bottom top", scrub: true },
     });
+    }
 
     /* ─── PHOTOS : mur de galerie ─── */
     const stills = root.querySelector(".stills");
@@ -116,28 +119,27 @@ export function initCategory(ctx) {
       });
     });
 
-    // compteur de projets
-    const count = root.querySelector(".c-work__count");
-    if (count) {
-      const n = { v: 0 };
-      gsap.to(n, {
-        v: Number(count.dataset.count) || 0, duration: 1.6, ease: "power3.out",
-        onUpdate: () => (count.textContent = String(Math.round(n.v)).padStart(2, "0")),
-        scrollTrigger: { trigger: count, start: "top 90%" },
-      });
-    }
+    /* ─── FILMS : carrousel circulaire ; toucher la carte de face ouvre le film ─── */
+    root.querySelectorAll(".films[data-films]").forEach((reel) => {
+      const films = filmReel(reel.dataset.films);
+      const ring = reel.querySelector(".films__ring");
+      const title = reel.querySelector(".films__title");
+      const onChange = (e) => { title.textContent = films[e.detail.film].card.title; };
+      ring.addEventListener("carousel:change", onChange);
+      const slots = films.map((f) => f.slot);
+      const c = createCarousel(ring, films.map((f) => f.card), (i, from) => ctx.lightbox.open(slots, i, from));
+      offs.push(() => { c.destroy(); ring.removeEventListener("carousel:change", onChange); });
+    });
 
     /* ─── UNIVERS SUIVANT ─── */
     const next = root.querySelector(".c-next");
     const link = next.querySelector("[data-next]");
     const nword = next.querySelector(".c-next__word");
     const nmedia = next.querySelector(".c-next__media");
-    const bar = next.querySelector(".c-next__bar b");
     let fired = false;
     const nt = gsap.timeline({ defaults: { ease: "none" } });
     nt.fromTo(nword, { scale: 0.3 }, { scale: 1.12, duration: 1 }, 0)
-      .fromTo(nmedia, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 1 }, 0)
-      .fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1 }, 0);
+      .fromTo(nmedia, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 1 }, 0);
     ST.create({
       trigger: next, start: "top top", end: "bottom bottom", scrub: 0.6, animation: nt,
       onUpdate: (self) => {
@@ -216,7 +218,6 @@ function wallLayout(stills) {
     }));
     const hidden = rows.slice(VISIBLE).reduce((n, r) => n + r.idx.length, 0);
     more.hidden = open || hidden === 0;
-    more.querySelector(".stills__n").textContent = `( ${String(cards.length).padStart(2, "0")} )`;
   }
 
   const unfold = () => {

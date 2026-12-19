@@ -26,9 +26,10 @@
 <link rel="icon" href="assets/brand/SILLAGES_favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/SILLAGES-Regular.woff2?v=3" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=27">
+<link rel="preload" href="assets/brand/fond-mobile/fond-1.webp" as="image" type="image/webp" media="(max-width: 900px) and (orientation: portrait)">
+<link rel="stylesheet" href="assets/css/style.css?v=28">
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>
-<script src="assets/js/config.js?v=27" defer></script>
+<script src="assets/js/config.js?v=28" defer></script>
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/SplitText.min.js" defer></script>
@@ -36,7 +37,7 @@
 <script src="assets/vendor/CustomEase.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
 <script src="assets/vendor/barba.umd.js" defer></script>
-<script type="module" src="assets/js/app.js?v=27"></script>
+<script type="module" src="assets/js/app.js?v=28"></script>
 </head>
 <body>
 
@@ -67,17 +68,10 @@
   </div>
 </header>
 
-<div class="progress" aria-hidden="true">
-  <span class="progress__num"><span>01</span></span>
-  <span class="progress__sep">/</span>
-  <span class="progress__total">05</span>
-</div>
-
 <div class="lightbox" role="dialog" aria-modal="true" aria-label="Media viewer">
   <div class="lightbox__veil"></div>
   <div class="lightbox__stage"><div class="media"></div></div>
   <div class="lightbox__ui">
-    <span class="lightbox__count">01 / 06</span>
     <div class="lightbox__nav"><button type="button" data-lb="prev">Prev</button><button type="button" data-lb="next">Next</button></div>
     <button type="button" data-lb="close">Close</button>
   </div>
@@ -91,15 +85,15 @@
         <div class="hero__tri">
           <div class="hero__panel">
             <div class="media" data-media="yacht.landing" data-type="video" data-kind="yacht" data-ratio="9:16" data-label="Video Yacht · landing"></div>
-            <div class="hero__label"><span>01</span><b data-i18n="cat.yacht">Yacht</b></div>
+            <div class="hero__label"><b data-i18n="cat.yacht">Yacht</b></div>
           </div>
           <div class="hero__panel">
             <div class="media" data-media="auto.landing" data-type="video" data-kind="auto" data-ratio="9:16" data-label="Video Auto · landing"></div>
-            <div class="hero__label"><span>02</span><b data-i18n="cat.auto">Automotive</b></div>
+            <div class="hero__label"><b data-i18n="cat.auto">Automotive</b></div>
           </div>
           <div class="hero__panel">
             <div class="media" data-media="aviation.landing" data-type="video" data-kind="aviation" data-ratio="9:16" data-label="Video Aviation · landing"></div>
-            <div class="hero__label"><span>03</span><b data-i18n="cat.aviation">Aviation</b></div>
+            <div class="hero__label"><b data-i18n="cat.aviation">Aviation</b></div>
           </div>
         </div>
         <div class="hero__shade"></div>
@@ -122,21 +116,18 @@
       <ul class="worlds__list">
         <li>
           <a class="world" href="yacht.html" data-transition="world" data-index="0" data-cursor="view">
-            <span class="world__num">01</span>
             <span class="world__word" data-i18n="cat.yacht">Yacht</span>
             <span class="world__desc" data-i18n="list.yacht"></span>
           </a>
         </li>
         <li>
           <a class="world" href="auto.html" data-transition="world" data-index="1" data-cursor="view">
-            <span class="world__num">02</span>
             <span class="world__word" data-i18n="cat.auto">Automotive</span>
             <span class="world__desc" data-i18n="list.auto"></span>
           </a>
         </li>
         <li>
           <a class="world" href="aviation.html" data-transition="world" data-index="2" data-cursor="view">
-            <span class="world__num">03</span>
             <span class="world__word" data-i18n="cat.aviation">Aviation</span>
             <span class="world__desc" data-i18n="list.aviation"></span>
           </a>

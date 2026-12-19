@@ -236,23 +236,12 @@ function filmPlacement(items) {
 const versioned = (src) => (SITE.version && !/^(https?:|data:|blob:)/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}v=${SITE.version}` : src);
 
 export function buildGalleries(root) {
+  // films : un carrousel circulaire (anim/carousel.js) remplace la grille
   root.querySelectorAll("[data-films]:not([data-built])").forEach((grid) => {
-    const cat = grid.dataset.films;
-    const real = (SITE.media[cat] && SITE.media[cat].films) || [];
-    const n = Math.max(real.length, SITE.minFilms || 0);
-    const items = Array.from({ length: n }, (_, i) => ({ ...(normalize(real[i]) || { ratio: "16:9" }), entry: real[i] }));
-    const place = filmPlacement(items);
-    grid.innerHTML = items.map((it, i) => {
-      const p = place[i];
-      const e = it.entry || {};
-      return `<a class="card${isPortrait(it.ratio) ? " is-portrait" : ""}${p.drop ? " is-drop" : ""}" href="#" data-cursor="play" data-lightbox style="grid-column:${p.col};grid-row:${p.row}">
-          <div class="card__inner"><div class="media" data-media="${cat}.films.${i}" data-role="film" data-type="video" data-kind="${cat}" data-ratio="${it.ratio}" data-label="Video ${CAT_LABEL[cat]} ${pad2(i + 1)}" style="aspect-ratio:${arCss(it.ratio)}"></div></div>
-          <div class="card__meta"><b>${esc(e.title || "Project title")}</b><span>${esc(e.meta || "Client · 2026")}</span></div>
-        </a>`;
-    }).join("");
+    grid.className = "films";
+    grid.removeAttribute("data-gallery");
+    grid.innerHTML = `<div class="films__ring"></div><p class="films__title" aria-hidden="true"></p>`;
     grid.dataset.built = "";
-    const count = root.querySelector(`[data-films-count="${cat}"]`);
-    if (count) count.dataset.count = String(real.length || n);
   });
 
   root.querySelectorAll("[data-stills]:not([data-built])").forEach((track) => {
@@ -265,14 +254,34 @@ export function buildGalleries(root) {
       const it = normalize(real[i]) || { ratio: "4:5" };
       return `<a class="card still" href="#" data-cursor="view" data-lightbox>
             <div class="card__inner"><div class="media" data-media="${cat}.stills.${i}" data-type="photo" data-kind="${cat}" data-ratio="${it.ratio}" data-label="Photo ${CAT_LABEL[cat]} ${pad2(i + 1)}" style="aspect-ratio:${arCss(it.ratio)}"></div></div>
-            <div class="card__meta"><b>${pad2(i + 1)}</b><span data-i18n="work.photo">Photo</span></div>
           </a>`;
     }).join("");
     track.dataset.built = "";
-    const count = root.querySelector(`[data-stills-count="${cat}"]`);
-    if (count) count.textContent = `( ${pad2(real.length || n)} )`;
   });
 }
+
+/**
+ * Films d'un univers pour le carrousel : l'image fixe de chaque film, et un emplacement léger
+ * que la lightbox sait ouvrir (le film complet, avec le son).
+ */
+export function filmReel(cat) {
+  const real = ((SITE.media[cat] && SITE.media[cat].films) || []).map(normalize).filter((e) => e && e.poster);
+  return real.map((e, i) => {
+    // une entrée sans film (image seule) s'ouvre comme une photo
+    const still = /\.(jpe?g|png|webp|avif)(\?|$)/i.test(e.src);
+    const node = still ? { currentSrc: versioned(e.src), src: versioned(e.src), alt: e.title || "" } : null;
+    return {
+      card: { src: versioned(e.poster), title: e.title || "", video: still ? null : versioned(e.src) },
+      slot: {
+        el: { dataset: { media: `${cat}.films.${i}` } }, real: true, type: still ? "photo" : "video", node,
+        ratio: e.ratio || "16:9", full: versioned(e.full || e.src), poster: versioned(e.poster),
+      },
+    };
+  });
+}
+
+/** Téléphone tenu droit (version mobile verticale) : fond continu, accueil sans film, sans « About us ». */
+export const phonePortrait = matchMedia("(max-width: 900px) and (orientation: portrait)");
 
 /* ─── Création des emplacements ─── */
 
@@ -319,6 +328,8 @@ function dropMissingPortraits(root) {
  */
 function phoneHero(root) {
   const tri = root.querySelector(".hero__tri");
+  // téléphone tenu droit : l'accueil est le haut du fond continu (logo et nom compris), sans film
+  if (tri && phonePortrait.matches) { tri.querySelectorAll(".hero__panel .media").forEach((m) => m.remove()); return; }
   const entry = normalize(resolvePath("phone.landing"));
   if (!tri || tri.classList.contains("is-single") || !entry || !matchMedia("(max-width: 900px)").matches) return;
   tri.querySelectorAll(".hero__panel .media").forEach((m) => m.remove());
@@ -358,7 +369,13 @@ function unlockOnTouch() {
   ["touchend", "click"].forEach((t) => document.addEventListener(t, go, { passive: true }));
 }
 
+/** Téléphone tenu droit : les blocs « About us » des pages univers sont retirés (leurs films ne se chargent pas). */
+function dropAboutOnPhone(root) {
+  if (phonePortrait.matches) root.querySelectorAll(".c-about").forEach((s) => s.remove());
+}
+
 export function buildMedia(root = document) {
+  dropAboutOnPhone(root);
   buildGalleries(root);
   dropMissingPortraits(root);
   phoneHero(root);
@@ -487,12 +504,19 @@ export function cloneSlot(slot, target, { sound = false } = {}) {
     if (slot.type === "video") {
       n = document.createElement("video");
       n.playsInline = true; n.setAttribute("playsinline", "");
-      n.loop = !sound; n.muted = !sound; n.controls = sound;
+      // pas de barre de lecture : toucher le film le met en pause ou le relance
+      n.loop = !sound; n.muted = !sound; n.controls = false;
       if (!sound) n.setAttribute("muted", "");
       if (slot.poster) n.poster = slot.poster;
       n.src = sound ? slot.full : slot.node.currentSrc || slot.node.src;
       if (!sound && slot.node.currentTime) n.currentTime = slot.node.currentTime;
-      n.play().catch(() => {});
+      // lecture avec le son refusée par le navigateur : le film part sans le son, le premier toucher le rend
+      n.play().catch(() => { if (sound) { n.muted = true; n.play().catch(() => {}); } });
+      if (sound) n.addEventListener("click", () => {
+        if (n.muted) { n.muted = false; if (n.paused) n.play().catch(() => {}); }
+        else if (n.paused) n.play().catch(() => {});
+        else n.pause();
+      });
     } else {
       n = document.createElement("img");
       n.src = slot.node.currentSrc || slot.node.src;

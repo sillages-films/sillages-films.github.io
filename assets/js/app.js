@@ -1,15 +1,17 @@
 /*
  * Point d'entrée : scroll fluide, scène WebGL, langue, thème, navigation Barba et vues.
  */
-import { buildMedia, releaseMedia, tickMedia, initMediaObserver } from "./media.js?v=27";
-import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=27";
-import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=27";
-import { runLoader } from "./anim/preloader.js?v=27";
-import { initHome } from "./anim/home.js?v=27";
-import { initCategory } from "./anim/category.js?v=27";
-import { initLegal } from "./anim/legal.js?v=27";
-import { createLightbox } from "./anim/lightbox.js?v=27";
-import { transitions, bands } from "./anim/transitions.js?v=27";
+import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=28";
+import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=28";
+import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=28";
+import { filmsMenu } from "./anim/filmsmenu.js?v=28";
+import { specularButtons } from "./anim/specular.js?v=28";
+import { runLoader } from "./anim/preloader.js?v=28";
+import { initHome } from "./anim/home.js?v=28";
+import { initCategory } from "./anim/category.js?v=28";
+import { initLegal } from "./anim/legal.js?v=28";
+import { createLightbox } from "./anim/lightbox.js?v=28";
+import { transitions, bands } from "./anim/transitions.js?v=28";
 
 const { gsap, ScrollTrigger, SplitText, Flip, CustomEase, Lenis, barba } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase);
@@ -48,7 +50,7 @@ gsap.ticker.lagSmoothing(0);
 let gl = null;
 if (useGL) {
   try {
-    const { GL } = await import("./gl/scene.js?v=27");
+    const { GL } = await import("./gl/scene.js?v=28");
     gl = new GL(document.querySelector("canvas.gl"));
     html.classList.add("gl-on");
   } catch (e) {
@@ -69,6 +71,7 @@ const lightbox = createLightbox({ lenis });
 const header = document.querySelector(".header");
 magnetic(header);
 rollLinks(header);
+filmsMenu({ header, lenis, reduced });
 // l'en-tête prend un fond dès que le contenu passe dessous (après l'ouverture plein écran) : rien ne glisse sous le logo
 function solidHeader() {
   const page = [...document.querySelectorAll('[data-barba="container"]')].filter((c) => c.style.display !== "none").pop();
@@ -84,12 +87,14 @@ const app = {
 
   mount(container, via) {
     const ns = container.dataset.barbaNamespace;
+    html.dataset.page = ns; // le fond continu du téléphone : l'accueil part du haut (logo), les autres pages juste après
+
     const ctx = {
       container, gl, lenis, reduced, via, canHover, lightbox,
       go: (url, el) => barba.go(url, el),
     };
     const v = ns === "home" ? initHome(ctx) : ns === "category" ? initCategory(ctx) : initLegal(ctx);
-    const offs = [magnetic(container), rollLinks(container), progress(container, lenis)];
+    const offs = [magnetic(container), rollLinks(container), progress(container, lenis), specularButtons(container)];
     app.view = {
       intro: v.intro,
       activateWorld: (i) => ctx.activateWorld && ctx.activateWorld(i),
@@ -117,6 +122,15 @@ const app = {
     document.title = pageTitle(container);
     app.mount(container, "once");
     const isHome = container.dataset.barbaNamespace === "home";
+    if (phonePortrait.matches) {
+      // téléphone tenu droit : pas d'ouverture animée ; la page se lève du noir dès que le haut du fond est prêt
+      await firstTile();
+      html.classList.add("is-loaded");
+      app.view.intro && app.view.intro(true);
+      gsap.fromTo(document.body, { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.out", clearProps: "opacity" });
+      scrollToHash(location.hash, true);
+      return;
+    }
     await runLoader({
       isHome, reduced,
       onReveal: () => {
@@ -126,6 +140,15 @@ const app = {
     scrollToHash(location.hash, true);
   },
 };
+
+/** Attend le premier panneau du fond continu (au plus 2,5 s). */
+function firstTile() {
+  const img = new Image();
+  img.src = "assets/brand/fond-mobile/fond-1.webp"; // le même fichier que dans style.css (fond continu)
+  return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+}
+// passer du téléphone tenu droit à un autre format (ou l'inverse) change la mise en page : on recharge
+phonePortrait.addEventListener("change", () => location.reload());
 
 // accès de test uniquement : ?debug
 if (debug) window.__site = { app, lenis, gl, ScrollTrigger };

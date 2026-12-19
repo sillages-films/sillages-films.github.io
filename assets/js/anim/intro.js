@@ -9,7 +9,7 @@
  *     le triptyque arrive vers nous et se pose, et le nom chromé s'ouvre du centre (home.js, intro).
  * La traversée du A, elle, sert de passage vers la liste des univers, au scroll (home.js).
  */
-import { createFilmGL } from "./filmgl.js?v=27";
+import { createFilmGL } from "./filmgl.js?v=28";
 
 const gsap = window.gsap;
 
@@ -124,7 +124,7 @@ export function playIntro(L, onReveal) {
     const progress = document.querySelector(".progress");
     const tri = document.querySelector(".hero__tri");
     gsap.set(L.querySelectorAll(".loader__mark, .loader__by"), { display: "none" });
-    gsap.set([header, progress], { opacity: 0 });
+    gsap.set([header, progress].filter(Boolean), { opacity: 0 });
     gsap.set(mono, { xPercent: -50, yPercent: -50 });
     gsap.set(tri, { scale: 1.22, transformOrigin: "50% 55%" });
     gsap.set(document.querySelectorAll(".hero__tagline, .hero__label"), { opacity: 0 });
@@ -204,6 +204,6 @@ export function playIntro(L, onReveal) {
       .add(() => onReveal && onReveal(), T + 0.1)
       // le menu apparaît autour du monogramme posé
       .to(header, { opacity: 1, duration: 0.9, ease: "power2.out" }, T + 1.2)
-      .to(progress, { opacity: 1, duration: 0.9, ease: "power2.out", clearProps: "opacity" }, T + 1.4); // puis la feuille de style reprend la main (masqué sur le pied de page)
+      .to(progress || {}, { opacity: 1, duration: 0.9, ease: "power2.out", clearProps: "opacity" }, T + 1.4); // puis la feuille de style reprend la main (masqué sur le pied de page)
   });
 }

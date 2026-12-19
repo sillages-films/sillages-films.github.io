@@ -1,9 +1,8 @@
 /* Lightbox : le média s'agrandit depuis sa vignette, navigation clavier et glisser. */
-import { cloneSlot } from "../media.js?v=27";
-import { t } from "../i18n.js?v=27";
+import { cloneSlot } from "../media.js?v=28";
+import { t } from "../i18n.js?v=28";
 
 const gsap = window.gsap;
-const pad = (n) => String(n).padStart(2, "0");
 
 export function createLightbox({ lenis }) {
   const box = document.querySelector(".lightbox");
@@ -35,7 +34,6 @@ export function createLightbox({ lenis }) {
     stage.style.width = `${Math.round(w)}px`;
     mediaEl.style.aspectRatio = `${rw} / ${rh}`;
     release = cloneSlot(slot, mediaEl, { sound: true });
-    count.textContent = `${pad(idx + 1)} / ${pad(list.length)}`;
     const multi = list.length > 1;
     btnPrev.style.visibility = btnNext.style.visibility = multi ? "" : "hidden";
   }

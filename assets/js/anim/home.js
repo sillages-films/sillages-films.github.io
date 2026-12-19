@@ -2,9 +2,10 @@
  * Landing : triptyque et nom chromé ; au scroll, la caméra passe par l'ouverture du A du nom
  * et l'on entre dans la liste des univers (fond liquide). Puis showreel, défilements, contact.
  */
-import { marquees, splitChars, fitFont } from "./ui.js?v=27";
-import { reveals, rollWord } from "./reveal.js?v=27";
-import { createName } from "./name.js?v=27";
+import { marquees, splitChars, fitFont } from "./ui.js?v=28";
+import { reveals, rollWord } from "./reveal.js?v=28";
+import { createName } from "./name.js?v=28";
+import { phonePortrait } from "../media.js?v=28";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
@@ -16,6 +17,8 @@ export function initHome(ctx) {
   let liquid = null;
   const mouse = { x: 0.5, y: 0.5 };
   let name = null;
+  // téléphone tenu droit : l'accueil est le haut du fond continu (logo et nom dessinés dedans) ; ni film, ni nom chromé, ni traversée du A
+  const phone = phonePortrait.matches;
 
   const g = gsap.context(() => {
     /* ─── HERO ─── les trois films, le nom chromé ; au scroll, la traversée du A (voir plus bas) */
@@ -24,6 +27,9 @@ export function initHome(ctx) {
     const tagline = hero.querySelector(".hero__tagline");
     const labels = hero.querySelectorAll(".hero__label");
 
+    if (phone) {
+      // la liste des univers suit simplement l'accueil, sur le même fond
+    } else {
     // le nom chromé (voir name.js) ; le chrome se choisit dans config.js ou avec ?chrome=ardoise|neutre|froid|fort|miroir|doux|tube|aplat
     const key = new URLSearchParams(location.search).get("chrome") || window.SITE.nameChrome || "ardoise";
     name = createName(hero, hero.querySelector(".hero__mark"), key);
@@ -82,6 +88,7 @@ export function initHome(ctx) {
       window.addEventListener("pointermove", onMove, { passive: true });
       offs.push(() => window.removeEventListener("pointermove", onMove));
     }
+    } // fin de l'accueil hors téléphone tenu droit
 
     /* ─── UNIVERS ─── */
     const worlds = root.querySelector(".worlds");
@@ -98,12 +105,12 @@ export function initHome(ctx) {
 
     // les mots montent quand la porte s'ouvre (la liste est déjà en place derrière le hero), ou à l'arrivée de la liste
     // (position de scroll absolue : un déclencheur posé sur le hero épinglé serait décalé de toute la durée de l'épinglage)
-    const at = (fb) => (reduced ? { trigger: list, start: fb } : { start: () => innerHeight * 0.62 });
+    const at = (fb) => (reduced || phone ? { trigger: list, start: fb } : { start: () => innerHeight * 0.62 });
     gsap.from(words.map((w) => w.querySelectorAll(".ch")), {
       yPercent: 110, duration: 1.5, ease: "expo.out", stagger: 0.03,
       scrollTrigger: at("top 78%"),
     });
-    gsap.from(items.map((a) => [a.querySelector(".world__num"), a.querySelector(".world__desc")]).flat(), {
+    gsap.from(items.map((a) => a.querySelector(".world__desc")), {
       opacity: 0, y: 16, duration: 1.2, ease: "expo.out", stagger: 0.06,
       scrollTrigger: at("top 75%"),
     });
@@ -174,6 +181,7 @@ export function initHome(ctx) {
 
   /** Entrée du hero : le nom chromé s'ouvre du centre et la lumière le traverse ; la phrase et les légendes se posent. */
   function intro(first) {
+    if (phone) return gsap.timeline();
     const hero = root.querySelector(".hero");
     const tri = hero.querySelector(".hero__tri");
     const solo = hero.querySelector(".hero__solo video");

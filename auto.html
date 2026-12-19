@@ -25,9 +25,9 @@
 <link rel="icon" href="assets/brand/SILLAGES_favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/SILLAGES-Regular.woff2?v=3" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=27">
+<link rel="stylesheet" href="assets/css/style.css?v=28">
 <script type="importmap">{ "imports": { "three": "./assets/vendor/three.module.min.js" } }</script>
-<script src="assets/js/config.js?v=27" defer></script>
+<script src="assets/js/config.js?v=28" defer></script>
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/SplitText.min.js" defer></script>
@@ -35,7 +35,7 @@
 <script src="assets/vendor/CustomEase.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
 <script src="assets/vendor/barba.umd.js" defer></script>
-<script type="module" src="assets/js/app.js?v=27"></script>
+<script type="module" src="assets/js/app.js?v=28"></script>
 </head>
 <body>
 
@@ -64,17 +64,10 @@
   </div>
 </header>
 
-<div class="progress" aria-hidden="true">
-  <span class="progress__num"><span>01</span></span>
-  <span class="progress__sep">/</span>
-  <span class="progress__total">05</span>
-</div>
-
 <div class="lightbox" role="dialog" aria-modal="true" aria-label="Media viewer">
   <div class="lightbox__veil"></div>
   <div class="lightbox__stage"><div class="media"></div></div>
   <div class="lightbox__ui">
-    <span class="lightbox__count">01 / 06</span>
     <div class="lightbox__nav"><button type="button" data-lb="prev">Prev</button><button type="button" data-lb="next">Next</button></div>
     <button type="button" data-lb="close">Close</button>
   </div>
@@ -86,7 +79,7 @@
     <section class="c-hero" data-section="Automotive">
       <div class="media" data-media="auto.hero" data-type="video" data-kind="auto" data-ratio="16:9" data-res="hi" data-label="Video Auto · hero"></div>
       <div class="c-hero__mask"><h1 class="c-hero__word is-long" data-i18n="cat.auto">Automotive</h1></div>
-      <div class="c-hero__meta"><span data-i18n="auto.hero.sub"></span><span>( 02 / 03 )</span></div>
+      <div class="c-hero__meta"><span data-i18n="auto.hero.sub"></span></div>
     </section>
 
     <section class="c-about" data-section="About">
@@ -116,19 +109,17 @@
           <span class="overline" data-i18n="work.overline">Latest productions</span>
           <h2 class="c-work__title" data-split data-i18n="work.title">Recent work</h2>
         </div>
-        <span class="c-work__count" data-films-count="auto">00</span>
       </div>
       <div class="grid" data-gallery="auto-films" data-films="auto"></div>
 
       <div class="stills">
         <div class="stills__head">
           <span class="overline" data-i18n="work.photos">Stills</span>
-          <span class="overline" data-stills-count="auto">( 09 )</span>
         </div>
         <div class="stills__rail">
           <div class="stills__track" data-gallery="auto-stills" data-stills="auto"></div>
         </div>
-        <button class="stills__more" type="button" hidden><span data-i18n="work.more">See all stills</span> <span class="stills__n"></span></button>
+        <button class="stills__more" type="button" hidden><span data-i18n="work.more">See all stills</span></button>
       </div>
     </section>
 
@@ -145,7 +136,6 @@
         <div class="c-next__media"><div class="media" data-media="aviation.hero" data-type="video" data-kind="aviation" data-ratio="16:9" data-res="hi" data-fit="viewport" data-label="Video Aviation · hero"></div></div>
         <span class="overline c-next__top" data-i18n="next.overline">Next world</span>
         <span class="c-next__word" data-i18n="cat.aviation">Aviation</span>
-        <span class="c-next__bar"><span data-i18n="next.hint">Keep scrolling</span><i><b></b></i></span>
       </a>
     </section>
 
