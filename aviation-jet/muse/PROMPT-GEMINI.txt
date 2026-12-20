@@ -1,0 +1,26 @@
+À joindre : jet-10s-16x9.mp4 (ou 9x16), interior-flipped.jpg (photo du siège, première image),
+la photo du jet sur les nuages, STORYBOARD-10s.jpg.
+
+Create one photorealistic, continuous 10-second video shot (no cuts), 16:9.
+
+Attached: a 3D mock-up video (use it ONLY for camera movement and timing, not for look), a storyboard with timecodes, the starting photo of the cabin seat (first frame), and a photo of the jet (use it for the aircraft's look and lighting).
+
+SHOT, following the mock-up and storyboard timing:
+0 s – Inside a private jet cabin: cream quilted leather seat on the right, glowing oval window on the left. Almost still.
+1.5 s – The camera slowly dollies to the window; a sea of clouds at dusk fills the frame. It passes straight through the glass, with no flash and no white-out.
+2 to 3.2 s – Outside, the camera stays almost still and tilts slightly down. A white business jet enters the frame from the right, below, glides forward and settles, fully visible, side-on.
+4.8 s – The camera moves directly forward to a close view of the cockpit, front-left. It never drifts back along the fuselage.
+5.6 s – It sweeps in front of the nose, left to right.
+6.5 s – It glides along the right side to the right rear engine.
+7.6 s – It rises to the T-tail.
+7.6 to 10 s – The camera pulls back while the jet accelerates away toward the horizon until it is small.
+
+JET: white fuselage, dark navy cockpit area tapering backward, thin anthracite and silver lines below large oval windows, raised winglets, two rear engines, T-tail. No logos, no text, no registration.
+
+LIGHT: dusk, pale blue sky, peach-pink horizon, white clouds with blue-grey shadows, low sun. The cabin is darker and warmer than outside.
+
+CAMERA: smooth stabilized movement, slow on each moment and quicker between them, always moving forward, no shake, no morphing, no cuts, no flash. No sound, no text.
+
+---
+Si le modèle ne suit pas la vidéo de référence : générer en 2 morceaux avec images de début et de fin
+(muse/16x9) : K1 -> K3, puis K3 -> K7, et monter bout à bout.

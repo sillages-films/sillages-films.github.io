@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jet privé, scène au scroll</title>
+<meta name="claude:search" content="Scène 3D pilotée au défilement : la caméra part d'une cabine de jet privé, avance vers le hublot, le traverse et découvre un second jet en vol au-dessus d'une mer de nuages, puis tourne lentement autour en s'arrêtant sur le cockpit, le winglet, le réacteur et l'empennage. Prévisualisation Three.js plein écran, sombre, de type animation scrollytelling.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0d0c0b;color:#f3f1ee;font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#track{height:420vh}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.45) 100%)}
+#flash{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font-size:14px;opacity:.8;transition:opacity .6s;pointer-events:none}
+#label{position:fixed;left:clamp(16px,4vw,56px);bottom:clamp(20px,5vh,56px);font-size:clamp(20px,2.4vw,32px);font-weight:500;line-height:1.05;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+#bar{position:fixed;left:0;top:0;height:2px;background:#f3f1ee;width:0;opacity:.7}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;background:#0d0c0b;transition:opacity .6s}
+.render #hint,.render #label,.render #bar{display:none}
+@media (prefers-reduced-motion:reduce){#hint,#label,#loading{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="bar"></div>
+<div id="label"></div>
+<div id="hint">Faites défiler</div>
+<div id="loading">Chargement de la scène</div>
+<div id="track"></div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+
+{
+const RENDER = !!window.RENDER_MODE;          // mode export image par image (Playwright)
+if (RENDER) document.documentElement.classList.add('render');
+
+// ---------- Réglages ----------
+const SHOW_LABELS = true;
+const LABELS = [
+  { p: 0.52, text: 'Cockpit' },
+  { p: 0.68, text: 'Réacteur' },
+  { p: 0.80, text: 'Empennage en T' },
+];
+const SUN = new THREE.Vector3(-0.6, 0.2, -0.8).normalize();
+
+// ---------- Rendu ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: RENDER });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.02, 9000);
+
+// ---------- Ciel ----------
+const skyChunk = `
+  vec3 srgb(vec3 c){ return pow(c, vec3(2.2)); }
+  vec3 skyColor(vec3 d, vec3 sunDir){
+    float h = d.y;
+    vec3 zenith  = srgb(vec3(0.34,0.45,0.61));
+    vec3 mid     = srgb(vec3(0.64,0.72,0.83));
+    vec3 horizon = srgb(vec3(0.98,0.85,0.80));
+    vec3 below   = srgb(vec3(0.82,0.86,0.92));
+    vec3 col = mix(horizon, mid, smoothstep(0.0, 0.10, h));
+    col = mix(col, zenith, smoothstep(0.10, 0.75, h));
+    col = mix(col, below, smoothstep(0.0, -0.04, h));
+    float s = max(dot(d, sunDir), 0.0);
+    col += srgb(vec3(1.0,0.80,0.62)) * (pow(s, 6.0) * 0.35 + pow(s, 400.0) * 2.0);
+    return col;
+  }`;
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { sunDir: { value: SUN } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 sunDir; varying vec3 vDir; ${skyChunk}
+    void main(){ gl_FragColor = vec4(skyColor(normalize(vDir), sunDir), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 48, 24), skyMat);
+scene.add(sky);
+
+// ---------- Mer de nuages ----------
+const noiseChunk = `
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
+  float fbm(vec2 p){ float v = 0.0, a = 0.5; mat2 m = mat2(1.6,1.2,-1.2,1.6);
+    for(int i=0;i<6;i++){ v += a*noise(p); p = m*p; a *= 0.5; } return v; }`;
+function cloudLayer({ y, scale, speed, coverage, opacity, opaque, seed }) {
+  const mat = new THREE.ShaderMaterial({
+    transparent: !opaque, depthWrite: opaque, side: THREE.DoubleSide,
+    uniforms: { time: { value: 0 }, sunDir: { value: SUN } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float time; uniform vec3 sunDir; varying vec3 vW; ${noiseChunk} ${skyChunk}
+      void main(){
+        vec2 p = (vW.xz + vec2(${seed.toFixed(1)}, -time * ${speed.toFixed(1)})) * ${scale.toFixed(5)};
+        float d = fbm(p);
+        float dl = fbm(p + normalize(sunDir.xz) * 0.12);
+        float dens = smoothstep(${coverage.toFixed(2)}, ${(coverage + 0.32).toFixed(2)}, d);
+        float light = clamp(0.58 + (d - dl) * 4.5, 0.0, 1.0);
+        vec3 top = srgb(vec3(1.0,0.97,0.95));
+        vec3 shade = srgb(vec3(0.50,0.57,0.68));
+        vec3 col = mix(shade, top, light);
+        col = mix(shade * 0.92, col, dens);
+        vec3 dir = normalize(vW - cameraPosition);
+        float dist = length(vW - cameraPosition);
+        float fade = smoothstep(250.0, 3200.0, dist);
+        col = mix(col, skyColor(vec3(dir.x, 0.0, dir.z), sunDir), fade);
+        float a = ${opaque ? '1.0' : `dens * ${opacity.toFixed(2)} * (1.0 - fade)`};
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  scene.add(m);
+  return mat;
+}
+const clouds = [
+  cloudLayer({ y: -70, scale: 0.0032, speed: 60, coverage: 0.38, opacity: 1, opaque: true, seed: 0 }),
+  cloudLayer({ y: -46, scale: 0.0070, speed: 60, coverage: 0.55, opacity: 0.8, opaque: false, seed: 413.0 }),
+  cloudLayer({ y: 140, scale: 0.0020, speed: 60, coverage: 0.58, opacity: 0.35, opaque: false, seed: 977.0 }),
+];
+
+// ---------- Environnement (reflets) ----------
+const envScene = new THREE.Scene();
+{
+  const envMat = skyMat.clone();
+  envMat.fragmentShader = envMat.fragmentShader.replace('gl_FragColor = vec4(skyColor(normalize(vDir), sunDir), 1.0);',
+    'vec3 d = normalize(vDir); vec3 c = skyColor(d, sunDir); c = mix(c, pow(vec3(0.42,0.47,0.56), vec3(2.2)), smoothstep(0.02, -0.35, d.y)); gl_FragColor = vec4(c, 1.0);');
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), envMat));
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+
+scene.add(new THREE.HemisphereLight(0xbccbe2, 0x4f5a6b, 0.55));
+const sunLight = new THREE.DirectionalLight(0xffe0c4, 3.2);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+Object.assign(sunLight.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 200 });
+sunLight.shadow.bias = -0.0015; sunLight.shadow.normalBias = 0.12;
+scene.add(sunLight, sunLight.target);
+
+// ---------- Jet (procédural, livrée générique) ----------
+const L = 33, R = 1.35;
+const radiusAt = s => {
+  if (s < 7) return R * Math.pow(Math.sin(Math.PI / 2 * s / 7), 0.85);
+  if (s < 22) return R;
+  const k = (s - 22) / (L - 22);
+  return R * Math.max(0.0, 1 - 0.82 * Math.pow(k, 1.5)) * (k > 0.985 ? (1 - k) / 0.015 : 1);
+};
+const centerY = s => (s > 17 ? 0.95 * Math.pow((s - 17) / (L - 17), 2) : 0) - (s < 6 ? 0.32 * Math.pow(1 - s / 6, 2) : 0);
+
+function fuselageTexture() {
+  const TW = 2048, TH = 4096;
+  const cv = document.createElement('canvas'); cv.width = TW; cv.height = TH;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ecedeb'; g.fillRect(0, 0, TW, TH);
+  const X = phi => (phi / (Math.PI * 2)) * TW;          // angle autour du fuselage -> x
+  const Y = s => (1 - s / L) * TH;                       // position le long -> y
+  const sides = [1, -1];                                 // 1 = côté +X, -1 = côté -X
+  const phiSide = (sg, a) => sg > 0 ? Math.PI / 2 + a : 1.5 * Math.PI - a; // a>0 = vers le haut
+
+  // Livrée inspirée de la photo : nez sombre qui s'affine vers l'arrière, filets anthracite et argent
+  const sm = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
+  const phiTop = (sg, a) => Math.PI - sg * a;            // a = angle depuis le dessus
+  const fillBand = (sg, aIn, aOut, s0, s1, col) => {
+    g.fillStyle = col; g.beginPath();
+    for (let s = s0; s <= s1 + 1e-6; s += 0.1) { const x = X(phiTop(sg, aIn(s))), y = Y(s); s === s0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    for (let s = s1; s >= s0 - 1e-6; s -= 0.1) g.lineTo(X(phiTop(sg, aOut(s))), Y(s));
+    g.closePath(); g.fill();
+  };
+  const capA = s => s < 3 ? 1.42 : s < 7 ? lerp(1.42, 1.12, sm(s, 3, 7)) : lerp(1.12, 0, Math.pow(sm(s, 7, 15.5), 0.8));
+  const stripeA = s => 1.98 - 0.38 * sm(s, 10, 30);
+  for (const sg of sides) {
+    fillBand(sg, () => 0, capA, 0, 15.5, '#1b2130');
+    fillBand(sg, s => stripeA(s) - 0.035, s => stripeA(s) + 0.035, 4.2, 30.5, '#1d2333');
+    fillBand(sg, s => stripeA(s) + 0.06, s => stripeA(s) + 0.085, 6, 30.5, '#9ea4ab');
+  }
+  // Hublots ovales
+  for (const sg of sides) {
+    for (let i = 0; i < 11; i++) {
+      const s = 8.6 + i * 1.22;
+      const cx = X(phiSide(sg, 0.18)), cy = Y(s);
+      const rx = (0.36 / R) / (Math.PI * 2) * TW, ry = (0.28 / L) * TH;
+      g.fillStyle = '#c9ccd0'; g.beginPath(); g.ellipse(cx, cy, rx * 1.1, ry * 1.12, 0, 0, Math.PI * 2); g.fill();
+      const gr = g.createLinearGradient(cx - rx, cy, cx + rx, cy);
+      gr.addColorStop(0, '#0c0f13'); gr.addColorStop(0.5, '#1d232b'); gr.addColorStop(1, '#0c0f13');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // Cockpit : pare-brise cerclé
+  const poly = (pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([phi, s], i) => i ? g.lineTo(X(phi), Y(s)) : g.moveTo(X(phi), Y(s))); g.closePath(); g.fill(); g.strokeStyle = '#8d939a'; g.lineWidth = 4; g.stroke(); };
+  for (const sg of sides) {
+    const P = a => Math.PI + sg * a;
+    poly([[P(0.10), 3.55], [P(0.78), 3.95], [P(0.84), 4.65], [P(0.10), 4.55]], '#06080b');
+    poly([[P(0.92), 4.15], [P(1.28), 4.45], [P(1.25), 5.25], [P(0.92), 4.95]], '#06080b');
+    poly([[P(1.36), 4.6], [P(1.52), 4.75], [P(1.50), 5.45], [P(1.36), 5.3]], '#06080b');
+  }
+  // Porte (côté -X)
+  g.strokeStyle = '#a7acb2'; g.lineWidth = 3;
+  const dx0 = X(1.5 * Math.PI - 0.85), dx1 = X(1.5 * Math.PI + 0.6), dy0 = Y(6.5), dy1 = Y(5.45);
+  g.beginPath(); g.roundRect(dx0, dy0, dx1 - dx0, dy1 - dy0, 18); g.stroke();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+function airfoil(N) {
+  const pts = [];
+  for (let k = 0; k < N; k++) {
+    const th = (2 * Math.PI * k) / N, xc = 0.5 * (1 + Math.cos(th));
+    const yt = 5 * (0.2969 * Math.sqrt(xc) - 0.126 * xc - 0.3516 * xc ** 2 + 0.2843 * xc ** 3 - 0.1015 * xc ** 4);
+    pts.push([xc, Math.sin(th) >= 0 ? yt : -yt]);
+  }
+  return pts;
+}
+// Surface portante : sections {p: bord d'attaque, c: corde, t: épaisseur relative, a: roulis}
+function loft(sections, N = 32) {
+  const af = airfoil(N), pos = [], idx = [];
+  for (const S of sections) {
+    const nx = -Math.sin(S.a), ny = Math.cos(S.a);
+    for (const [xc, yc] of af) { const h = yc * S.t * S.c; pos.push(S.p[0] + nx * h, S.p[1] + ny * h, S.p[2] + xc * S.c); }
+  }
+  for (let i = 0; i < sections.length - 1; i++)
+    for (let k = 0; k < N; k++) {
+      const a = i * N + k, b = i * N + ((k + 1) % N), c = (i + 1) * N + ((k + 1) % N), d = (i + 1) * N + k;
+      idx.push(a, b, d, b, c, d);
+    }
+  const cap = (i, S) => {
+    const ci = pos.length / 3; pos.push(S.p[0], S.p[1], S.p[2] + 0.35 * S.c);
+    for (let k = 0; k < N; k++) idx.push(i * N + k, i * N + ((k + 1) % N), ci);
+  };
+  cap(sections.length - 1, sections[sections.length - 1]);
+  cap(0, sections[0]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function glowTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+function fanTexture() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#16181b'; g.fillRect(0, 0, 512, 512);
+  g.translate(256, 256);
+  for (let i = 0; i < 22; i++) {
+    g.rotate((Math.PI * 2) / 22);
+    g.fillStyle = i % 2 ? '#5d6268' : '#4a4f55';
+    g.beginPath(); g.moveTo(30, -6); g.quadraticCurveTo(150, -40, 256, -20); g.lineTo(256, 8); g.quadraticCurveTo(150, -10, 30, 6); g.fill();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const jet = new THREE.Group();
+scene.add(jet);
+const paint = new THREE.MeshPhysicalMaterial({ map: fuselageTexture(), roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.08 });
+const wingPaint = new THREE.MeshPhysicalMaterial({ color: 0xe4e7ea, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.1, side: THREE.DoubleSide });
+const metal = new THREE.MeshStandardMaterial({ color: 0xdadcdf, metalness: 1, roughness: 0.18 });
+const darkMetal = new THREE.MeshStandardMaterial({ color: 0x202327, metalness: 0.7, roughness: 0.45, side: THREE.DoubleSide });
+
+{ // fuselage
+  const pts = [];
+  for (let i = 0; i <= 160; i++) { const s = (i / 160) * L; pts.push(new THREE.Vector2(Math.max(radiusAt(s), 0.0001), s)); }
+  const geo = new THREE.LatheGeometry(pts, 96);
+  geo.rotateX(Math.PI / 2);
+  geo.translate(0, 0, -L / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + centerY(p.getZ(i) + L / 2));
+  geo.computeVertexNormals();
+  jet.add(new THREE.Mesh(geo, paint));
+}
+{ // ailes + winglets
+  const sweep = Math.tan(THREE.MathUtils.degToRad(33)), dih = 0.05;
+  const span = [[0, 7.0], [3, 5.2], [8, 3.3], [14, 1.6]];
+  const secs = span.map(([b, c]) => ({ p: [1.0 + b * Math.cos(dih), -0.78 + b * Math.sin(dih), -3.0 + b * sweep], c, t: 0.12 - b * 0.002, a: dih }));
+  const T = secs[secs.length - 1].p;
+  for (const [d, a, c, t] of [[[0.35, 0.08, 0.25], 0.5, 1.45, 0.09], [[0.6, 0.35, 0.5], 1.0, 1.3, 0.09], [[0.72, 0.75, 0.75], 1.3, 1.15, 0.09], [[0.85, 2.0, 1.7], 1.35, 0.85, 0.08], [[0.92, 2.7, 2.25], 1.38, 0.55, 0.07]])
+    secs.push({ p: [T[0] + d[0], T[1] + d[1], T[2] + d[2]], c, t, a });
+  const geo = loft(secs);
+  for (const sx of [1, -1]) { const m = new THREE.Mesh(geo, wingPaint); m.scale.x = sx; jet.add(m); }
+}
+{ // dérive + empennage horizontal (T)
+  const fin = loft([
+    { p: [0, 0.5, 9.3], c: 6.2, t: 0.11, a: Math.PI / 2 },
+    { p: [0, 3.5, 12.3], c: 4.3, t: 0.11, a: Math.PI / 2 },
+    { p: [0, 6.7, 15.0], c: 3.1, t: 0.10, a: Math.PI / 2 },
+  ]);
+  jet.add(new THREE.Mesh(fin, wingPaint));
+  const stab = loft([
+    { p: [0, 6.55, 15.1], c: 2.9, t: 0.10, a: 0.0 },
+    { p: [5.6, 6.85, 18.5], c: 1.2, t: 0.09, a: 0.0 },
+  ]);
+  for (const sx of [1, -1]) { const m = new THREE.Mesh(stab, wingPaint); m.scale.x = sx; jet.add(m); }
+  const bullet = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 2.6, 8, 24), wingPaint);
+  bullet.rotation.x = Math.PI / 2; bullet.position.set(0, 6.72, 16.9); jet.add(bullet);
+}
+{ // réacteurs
+  const prof = [[0.50, 0.35], [0.56, 0.05], [0.62, 0.0], [0.68, 0.06], [0.76, 0.5], [0.79, 1.3], [0.77, 2.6], [0.70, 3.8], [0.58, 4.6], [0.52, 4.8], [0.46, 4.75]]
+    .map(([r, s]) => new THREE.Vector2(r, s));
+  const nac = new THREE.LatheGeometry(prof, 72); nac.rotateX(Math.PI / 2); nac.computeVertexNormals();
+  const fan = new THREE.CircleGeometry(0.52, 64); fan.rotateY(Math.PI);
+  const fanMat = new THREE.MeshStandardMaterial({ map: fanTexture(), metalness: 0.8, roughness: 0.35 });
+  const exh = new THREE.CircleGeometry(0.47, 48);
+  const spinner = new THREE.ConeGeometry(0.16, 0.34, 32); spinner.rotateX(-Math.PI / 2);
+  const lip = new THREE.TorusGeometry(0.62, 0.045, 12, 72);
+  for (const sx of [1, -1]) {
+    const e = new THREE.Group();
+    e.add(new THREE.Mesh(nac, new THREE.MeshPhysicalMaterial({ color: 0xf2f2ef, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide })));
+    const f = new THREE.Mesh(fan, fanMat); f.position.z = 0.36; f.name = 'fan'; e.add(f);
+    const sp = new THREE.Mesh(spinner, metal); sp.position.z = 0.2; e.add(sp);
+    const ex = new THREE.Mesh(exh, darkMetal); ex.position.z = 4.68; e.add(ex);
+    const lp = new THREE.Mesh(lip, metal); lp.position.z = 0.02; e.add(lp);
+    e.position.set(2.75 * sx, 1.05, 7.0);
+    jet.add(e);
+    const py = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.26, 2.6), wingPaint);
+    py.position.set(1.95 * sx, 1.02, 9.0); jet.add(py);
+  }
+}
+jet.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+// feux de navigation
+const glowTex = glowTexture();
+const lights = [];
+function navLight(pos, color, blink) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  sp.position.set(...pos); sp.scale.setScalar(0.9); jet.add(sp); lights.push({ sp, blink });
+}
+navLight([-15.1, 0.05, 6.6], 0xff3b30, false);
+navLight([15.1, 0.05, 6.6], 0x34ff6a, false);
+navLight([0, 7.0, 18.4], 0xffffff, true);
+navLight([0, -1.45, 2.0], 0xff2a2a, true);
+
+// ---------- Cabine (photo) ----------
+const IMG = { w: 1069, h: 1058 };                                                    // photo d'origine
+const EXT = { w: 1731, h: 1310, x0: 534, y0: 126 };                                   // photo prolongée (marges floutées)
+const ELL = { cx: 391 / IMG.w, cy: 246 / IMG.h, rx: 268 / IMG.w, ry: 192 / IMG.h }; // hublot, repère image (haut-gauche)
+const PW = 4, PH = PW * IMG.h / IMG.w;
+const PX = PW / IMG.w;                                                                // unités monde par pixel
+const PP = new THREE.Vector3(-48, 12, 4);                                             // centre de la photo prolongée
+const onPhoto = (u, vTop) => new THREE.Vector3(PP.x,
+  PP.y + (EXT.h / 2 - (EXT.y0 + vTop * IMG.h)) * PX,
+  PP.z + (EXT.x0 + u * IMG.w - EXT.w / 2) * PX);
+const HOLE = onPhoto(ELL.cx, ELL.cy);
+
+function holeMask() {
+  const cv = document.createElement('canvas'); cv.width = EXT.w; cv.height = EXT.h;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, EXT.w, EXT.h);
+  g.filter = 'blur(3px)'; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(EXT.x0 + ELL.cx * IMG.w, EXT.y0 + ELL.cy * IMG.h, ELL.rx * IMG.w, ELL.ry * IMG.h, 0, 0, Math.PI * 2); g.fill();
+  return new THREE.CanvasTexture(cv);
+}
+const cabin = new THREE.Group();
+scene.add(cabin);
+const photoMat = new THREE.MeshBasicMaterial({ transparent: true, alphaMap: holeMask(), toneMapped: false, depthWrite: false });
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(EXT.w * PX, EXT.h * PX), photoMat);
+photo.rotation.y = -Math.PI / 2; photo.position.copy(PP); photo.renderOrder = 2;
+cabin.add(photo);
+const glassMat = new THREE.MeshBasicMaterial({ color: 0xf6f5f3, transparent: true, toneMapped: false, depthWrite: false });
+const glass = new THREE.Mesh(new THREE.CircleGeometry(1, 96), glassMat);
+glass.rotation.y = -Math.PI / 2; glass.scale.set(ELL.rx * PW * 1.02, ELL.ry * PH * 1.02, 1);
+glass.position.copy(HOLE).add(new THREE.Vector3(0.002, 0, 0)); glass.renderOrder = 3;
+cabin.add(glass);
+
+// ---------- Trajectoire caméra ----------
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const X = v(1, 0, 0);
+let keys = [];
+function buildKeys(aspect) {
+  const fov0 = 38, tanh = Math.tan(THREE.MathUtils.degToRad(fov0 / 2));
+  let visW, visH, cu, cv;
+  if (aspect >= 1) {
+    visH = PH * 0.8; visW = visH * aspect;
+    if (visW > PW * 1.45) { visW = PW * 1.45; visH = visW / aspect; }
+    cu = 0.995 - visW / PW / 2;                // bord droit calé sur le siège
+    cv = visH / PH / 2 - 0.01;                 // bord haut calé au-dessus du hublot
+  } else {
+    visH = PH * 1.12; visW = visH * aspect;
+    cu = 0.06 + visW / PW / 2;                 // hublot entier, siège à droite
+    cv = 0.5;
+  }
+  const d = visH / 2 / tanh;
+  const start = onPhoto(cu, cv).sub(X.clone().multiplyScalar(d));
+  keys = [
+    { p: 0.00, pos: start,                                        tgt: start.clone().add(v(50, 0, 0)),                 fov: fov0 },
+    { p: 0.18, pos: HOLE.clone().add(v(-0.45, 0, 0)),             tgt: HOLE.clone().add(v(50, -3, 0)),                 fov: fov0 },
+    { p: 0.30, pos: v(-45.5, 11, 2.2),                            tgt: v(0, 0.5, 1),                                   fov: 40 },
+    { p: 0.40, pos: v(-43, 10.2, 0.5),                            tgt: v(0, 1.2, 0.5),                                  fov: 36 },
+    { p: 0.52, pos: v(-4.6, 1.5, -22.5),                          tgt: v(0, 0.45, -14),                                fov: 30 },
+    { p: 0.59, pos: v(5, 3, -33),                                 tgt: v(0, 0.5, -6),                                  fov: 40 },
+    { p: 0.68, pos: v(8.5, 2.6, 2.5),                             tgt: v(2.75, 1.05, 7.5),                             fov: 30 },
+    { p: 0.80, pos: v(9.5, 10.5, 25),                             tgt: v(0, 6.4, 15),                                  fov: 34 },
+    { p: 1.00, pos: v(20, 10, 42),                                tgt: v(0, 2, -40),                                   fov: 34 },
+  ];
+  posCurve = new THREE.CatmullRomCurve3(keys.map(k => k.pos), false, 'centripetal');
+  tgtCurve = new THREE.CatmullRomCurve3(keys.map(k => k.tgt), false, 'centripetal');
+}
+let posCurve, tgtCurve;
+
+const smooth = t => t * t * (3 - 2 * t);
+function cameraAt(p) {
+  let i = 0;
+  while (i < keys.length - 2 && p > keys[i + 1].p) i++;
+  const a = keys[i], b = keys[i + 1];
+  const t = THREE.MathUtils.clamp((p - a.p) / (b.p - a.p), 0, 1);
+  const e = THREE.MathUtils.lerp(t, smooth(t), 0.35);
+  const u = (i + e) / (keys.length - 1);
+  return { pos: posCurve.getPoint(u), tgt: tgtCurve.getPoint(u), fov: THREE.MathUtils.lerp(a.fov, b.fov, e) };
+}
+const band = (p, a, b) => THREE.MathUtils.smoothstep(p, a, b);
+
+// ---------- Speed ramp ----------
+// Chaque arrêt occupe une part du scroll (h) pendant laquelle la caméra ne fait que glisser (±d).
+// Entre deux arrêts, la transition est courte et accélère puis décélère sans à-coup (Hermite monotone).
+const STOPS = [
+  { p: 0.00, h: 0.08, d: 0.010 },   // cabine
+  { p: 0.25, h: 0.06, d: 0.045 },   // sortie du hublot, on ralentit pendant que le jet entre dans le plan
+  { p: 0.40, h: 0.06, d: 0.012 },   // le jet arrive
+  { p: 0.52, h: 0.09, d: 0.010 },   // cockpit
+  { p: 0.68, h: 0.09, d: 0.010 },   // réacteur droit
+  { p: 0.80, h: 0.08, d: 0.010 },   // empennage
+  { p: 1.00, h: 0.06, d: 0.020 },   // le jet s'éloigne
+];
+const MOVES = [0.11, 0.08, 0.10, 0.10, 0.05, 0.16]; // part du scroll de chaque transition
+function buildRamp() {
+  const total = STOPS.reduce((a, s) => a + s.h, 0) + MOVES.reduce((a, b) => a + b, 0);
+  const xs = [], ys = [];
+  let x = 0;
+  STOPS.forEach((s, i) => {
+    const h = s.h / total;
+    if (i === 0) { xs.push(0, h); ys.push(0, s.d); }
+    else if (i === STOPS.length - 1) { xs.push(x, 1); ys.push(s.p - s.d, 1); }
+    else { xs.push(x, x + h); ys.push(s.p - s.d, s.p + s.d); }
+    x += h + (MOVES[i] ?? 0) / total;
+  });
+  // pentes de Fritsch-Carlson
+  const n = xs.length, dk = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) dk.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m[0] = dk[0]; m[n - 1] = dk[n - 2];
+  for (let i = 1; i < n - 1; i++) { const a = dk[i - 1], b = dk[i]; m[i] = a * b <= 0 ? 0 : (2 * a * b) / (a + b); }
+  return s => {
+    s = THREE.MathUtils.clamp(s, 0, 1);
+    let i = 0; while (i < n - 2 && s > xs[i + 1]) i++;
+    const hh = xs[i + 1] - xs[i], t = (s - xs[i]) / hh, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * hh * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * hh * m[i + 1];
+  };
+}
+const ramp = buildRamp();
+
+// ---------- Mise à jour ----------
+const flash = document.getElementById('flash');
+const label = document.getElementById('label');
+const bar = document.getElementById('bar');
+const hint = document.getElementById('hint');
+let currentLabel = '';
+
+function update(scroll, time, pForce) {
+  const p = pForce ?? ramp(scroll);
+  // caméra
+  const c = cameraAt(p);
+  const sway = (1 - band(p, 0.15, 0.3)) * 0.004 + band(p, 0.3, 0.45) * 0.03;
+  camera.position.copy(c.pos).add(v(0, Math.sin(time * 0.7) * sway, Math.sin(time * 0.43) * sway));
+  // en portrait, on élargit le champ hors cabine pour garder le contexte autour des détails
+  // pendant l'arrivée, encore un peu plus large pour voir le jet entier
+  const portrait = camera.aspect < 1 ? THREE.MathUtils.lerp(1, 1.07 / camera.aspect, band(p, 0.2, 0.3)) * (1 + 0.24 * band(p, 0.22, 0.32) * (1 - band(p, 0.42, 0.52))) : 1;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * portrait));
+  camera.updateProjectionMatrix();
+  const depart = Math.pow(band(p, 0.84, 1.0), 1.5);           // le jet accélère et s'éloigne
+  const arrive = band(p, 0.12, 0.36);
+  jet.position.set(0, -5 * (1 - arrive) + Math.sin(time * 0.6) * 0.12 + 5 * depart, 110 * (1 - arrive) - 190 * depart);
+  camera.lookAt(c.tgt.clone().lerp(jet.position.clone().add(v(0, 1, 0)), band(p, 0.82, 0.97)));
+  sky.position.copy(camera.position);
+
+  // cabine : adaptation d'exposition puis traversée du hublot
+  const reveal = band(p, 0.04, 0.15);
+  glassMat.opacity = 1 - reveal;
+  photoMat.color.setScalar(1 - 0.35 * reveal);
+  cabin.visible = p < 0.3;
+  flash.style.opacity = 0;   // pas de flash blanc à la traversée
+
+  // le jet arrive par l'arrière, en dessous, puis se cale
+  sunLight.target.position.copy(jet.position);
+  sunLight.position.copy(jet.position).addScaledVector(SUN, 80);
+  jet.rotation.z = Math.sin(time * 0.37) * 0.006 - 0.03 * (1 - arrive);
+  jet.rotation.x = Math.sin(time * 0.29) * 0.004;
+  jet.traverse(o => { if (o.name === 'fan') o.rotation.z = time * 9; });
+  for (const l of lights) l.sp.material.opacity = l.blink ? (time % 1.3 < 0.08 ? 1 : 0) : 0.9;
+  for (const m of clouds) m.uniforms.time.value = time;
+
+  // interface
+  bar.style.width = (scroll * 100).toFixed(2) + '%';
+  hint.style.opacity = scroll < 0.02 ? 0.8 : 0;
+  let txt = '';
+  if (SHOW_LABELS) for (const l of LABELS) if (Math.abs(p - l.p) < 0.025) txt = l.text;
+  if (txt !== currentLabel) { if (txt) label.textContent = txt; label.style.opacity = txt ? 1 : 0; currentLabel = txt; }
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  buildKeys(w / h);
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Démarrage ----------
+const loader = new THREE.TextureLoader();
+loader.load('./interior-extended.jpg', tex => {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  photoMat.map = tex; photoMat.needsUpdate = true;
+  document.getElementById('loading').style.opacity = 0;
+  setTimeout(() => document.getElementById('loading').remove(), 700);
+  if (RENDER) {
+    window.renderAt = (p, t) => { update(p, t); renderer.render(scene, camera); };
+    window.renderP = (p, t) => { update(0.5, t, p); renderer.render(scene, camera); };
+    window.dbg = () => ({ cam: camera.position.toArray(), jet: jet.position.toArray(), box: (() => { const b = new THREE.Box3().setFromObject(jet); return [b.min.toArray(), b.max.toArray()]; })() });
+    window.camDir = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return [d.x, d.y, d.z]; };
+    window.sceneReady = true;
+    return;
+  }
+  let target = 0, cur = 0, last = performance.now();
+  const readScroll = () => { const max = document.documentElement.scrollHeight - innerHeight; target = max > 0 ? scrollY / max : 0; };
+  addEventListener('scroll', readScroll, { passive: true });
+  readScroll(); cur = target;
+  const loop = now => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    cur += (target - cur) * (1 - Math.exp(-dt * 3.2));        // lissage : évite l'effet de tournis
+    update(cur, now / 1000);
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+});
+}
+</script>
+</body>
+</html>
