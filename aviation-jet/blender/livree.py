@@ -10,8 +10,7 @@ Repère de la texture (UV du fuselage, voir g700.py) :
 """
 import numpy as np
 
-L = 33.0
-R = 1.40
+from profil import L, R, surface_z
 
 BLANC = np.array([0.86, 0.865, 0.86])      # linéaire
 NUIT = np.array([0.010, 0.013, 0.022])     # bleu nuit très sombre
@@ -51,23 +50,38 @@ def generate(size_u=4096, size_s=4096):
     col[:] = BLANC
     dark = np.zeros(U.shape, np.float32)
 
-    # --- calotte sombre du nez : couvre la pointe, descend sous le pare-brise, puis remonte en pointe sur le dos
-    capA = np.where(s < 1.2, 2.35,
-           np.where(s < 4.5, lerp(2.35, 1.78, smooth(s, 1.2, 4.5)),
-           np.where(s < 6.2, lerp(1.78, 1.10, smooth(s, 4.5, 6.2)),
-           np.where(s < 10.0, 1.10,
-                    1.10 * (1 - smooth(s, 10.0, 15.5)) ** 0.9))))
-    cap = (1 - smooth(a, capA - px_a, capA + px_a)) * smooth(capA, 0, 2 * px_a)
+    # Les limites de la peinture sont des droites vues de profil (comme sur la photo) :
+    # on travaille donc avec la hauteur z réelle de chaque point de la peau.
+    z = surface_z(s, th)
+    px_z = 0.006                                 # adoucissement des bords (m)
+
+    def above(line_z):
+        return smooth(z, line_z - px_z, line_z + px_z)
+
+    def zline(s0, z0, s1, z1):
+        return z0 + (z1 - z0) * (s - s0) / (s1 - s0)
+
+    # --- calotte sombre : tout ce qui est au-dessus d'une droite qui part de la pointe du nez
+    #     et rejoint le dos entre les hublots 4 et 5 (s = 13,1)
+    CAP = (0.15, -0.50, 13.1, R + 0.02)
+    cap = above(zline(*CAP)) * (1 - smooth(s, CAP[2] - 0.05, CAP[2] + 0.05))
     dark = np.maximum(dark, cap)
 
-    # --- filet sombre puis filet argent, sous les hublots, remontant vers l'arrière
-    stA = lerp(1.98, 1.50, smooth(s, 6.0, 25.0))
-    w1 = 0.030 + 0.012 * smooth(s, 4.0, 12.0)
-    taper = smooth(s, 3.2, 5.0) * (1 - smooth(s, 24.0, 25.2))
-    filet = band(a, stA - w1, stA + w1, px_a) * taper
-    dark = np.maximum(dark, filet)
-    g0 = stA + w1 + 0.035
-    argent = band(a, g0, g0 + 0.022, px_a) * smooth(s, 5.5, 7.0) * (1 - smooth(s, 23.6, 24.8))
+    # --- filet argent parallèle, juste sous la calotte, au-dessus des premiers hublots
+    g_lo = zline(*CAP) - 0.150
+    argent = above(g_lo) * (1 - above(g_lo + 0.07)) * smooth(s, 0.6, 1.4)
+
+    # --- bande sombre : sort de l'emplanture de l'aile et monte jusqu'au bas de l'entrée du réacteur,
+    #     en s'élargissant ; filet argent juste dessous
+    B0, B1 = (10.6, -0.66), (23.35, 0.22)
+    bz = zline(B0[0], B0[1], B1[0], B1[1])
+    bw = 0.07 + 0.21 * smooth(s, B0[0], B1[0])
+    span = smooth(s, B0[0], B0[0] + 0.6) * (1 - smooth(s, B1[0] - 0.05, B1[0] + 0.15))
+    sides = smooth(np.abs(np.cos(th)), 0.15, 0.3)
+    bande = above(bz - bw / 2) * (1 - above(bz + bw / 2)) * span * sides
+    dark = np.maximum(dark, bande)
+    fil = above(bz - bw / 2 - 0.075) * (1 - above(bz - bw / 2 - 0.045)) * span * sides
+    argent = np.maximum(argent, fil)
 
     col = col * (1 - dark[..., None]) + NUIT * dark[..., None]
     col = col * (1 - argent[..., None]) + ARGENT * argent[..., None]
@@ -84,53 +98,47 @@ def generate(size_u=4096, size_s=4096):
         rim = 1.0 + 0.13
         glass = np.maximum(glass, 1 - smooth(d, 1 - 0.04, 1 + 0.04))
         ring = (1 - smooth(d, rim - 0.05, rim + 0.05)) * smooth(d, 1 - 0.04, 1 + 0.04)
-        seams = np.maximum(seams, ring * 0.6)
+        seams = np.maximum(seams, ring)
 
     # --- pare-brise et vitres latérales du cockpit (dans la calotte sombre), cadres argent
-    def quad(pts):
-        """pts : 4 sommets (a, s) dans l'ordre ; renvoie un masque adouci."""
-        m = np.ones(U.shape, np.float32)
+    def quad_sd(pts):
+        """Distance signée (m) au quadrilatère convexe pts [(a, s), ...] : positive à l'intérieur."""
         P = np.array(pts, dtype=float)
-        sgn = None
+        c = P.mean(axis=0)
+        sd = None
         for k in range(4):
             (a0, s0), (a1, s1) = P[k], P[(k + 1) % 4]
-            # distance signée au côté, en mètres (a converti en longueur d'arc)
             ex, ey = (s1 - s0), (a1 - a0) * R
             ln = np.hypot(ex, ey)
             dist = ((s - s0) * ey - (a - a0) * R * ex) / ln
-            if sgn is None:
-                c = P.mean(axis=0)
-                sgn = np.sign((c[1] - s0) * ey - (c[0] - a0) * R * ex)
-            m = m * smooth(dist * sgn, -0.004, 0.004)
-        return m
+            sgn = np.sign((c[1] - s0) * ey - (c[0] - a0) * R * ex)
+            dist = dist * sgn
+            sd = dist if sd is None else np.minimum(sd, dist)
+        return sd
 
-    def frame(pts, width=0.035):
-        inner = quad(pts)
-        P = np.array(pts, dtype=float)
-        c = P.mean(axis=0)
-        big = [(c[0] + (p[0] - c[0]) * 1 + np.sign(p[0] - c[0]) * width / R, c[1] + (p[1] - c[1]) + np.sign(p[1] - c[1]) * width) for p in P]
-        return inner, np.clip(quad(big) - inner, 0, 1)
-
+    # pare-brise et vitres latérales, entièrement dans la calotte sombre, cadres argent
     panes = [
-        [(0.06, 3.55), (0.80, 3.95), (0.88, 4.75), (0.06, 4.55)],   # pare-brise
-        [(0.98, 4.10), (1.36, 4.40), (1.33, 5.30), (0.98, 5.05)],   # vitre latérale avant
-        [(1.02, 5.42), (1.30, 5.55), (1.28, 6.10), (1.02, 6.02)],   # vitre latérale arrière
+        [(0.06, 3.55), (0.72, 3.95), (0.78, 4.70), (0.06, 4.50)],   # pare-brise
+        [(0.86, 4.05), (1.15, 4.30), (1.13, 5.15), (0.86, 4.95)],   # vitre latérale avant
+        [(0.90, 5.30), (1.12, 5.42), (1.10, 5.95), (0.90, 5.88)],   # vitre latérale arrière
     ]
     for pane in panes:
-        g, fr = frame(pane)
+        sd = quad_sd(pane)
+        g = smooth(sd, -0.004, 0.004)
+        fr = np.clip(smooth(sd, -0.040, -0.032) - g, 0, 1)
         glass = np.maximum(glass, g)
         col = col * (1 - fr[..., None]) + CADRE * fr[..., None]
 
     # --- porte d'entrée (côté gauche, derrière le cockpit) : simple joint
     left = side < 0
     door_s0, door_s1 = 6.45, 7.40
-    door_a0, door_a1 = 0.80, 2.02
+    door_a0, door_a1 = 0.85, 2.25
     inside = (s > door_s0) & (s < door_s1) & (a > door_a0) & (a < door_a1)
-    edge = inside & ((s - door_s0 < 0.012) | (door_s1 - s < 0.012) | (a - door_a0 < 0.009) | (door_a1 - a < 0.009))
+    edge = inside & ((s - door_s0 < 0.03) | (door_s1 - s < 0.03) | (a - door_a0 < 0.022) | (door_a1 - a < 0.022))
     seams = np.maximum(seams, (edge & left).astype(np.float32))
-    # joint de la porte : fin trait gris
-    jt = seams[..., None] * 0.35
-    col = col * (1 - jt) + np.array([0.25, 0.26, 0.27]) * jt
+    # joints (porte, cadres des hublots) : fin trait argent, visible sur le blanc comme sur le bleu nuit
+    jt = seams[..., None] * 0.8
+    col = col * (1 - jt) + CADRE * jt
 
     # la vitre ne doit pas garder la couleur de la peinture
     col = col * (1 - glass[..., None]) + np.array([0.004, 0.005, 0.007]) * glass[..., None]
@@ -142,3 +150,54 @@ def generate(size_u=4096, size_s=4096):
     masks[..., 1] = np.maximum(dark, glass * 0)
     masks[..., 2] = seams
     return rgba, masks
+
+
+def lettrage_g700(width=2048, height=440):
+    """Inscription « G700 » de la dérive, en trait fin géométrique (dessinée ici, sans police).
+    Renvoie un tableau float32 [height, width] : 1 = encre. Ligne 0 = bas de l'image (repère Blender)."""
+    H = 1.0                       # hauteur des capitales
+    sw = 0.085                    # épaisseur du trait
+    pad = 0.12
+    # glyphes : (largeur, fonction distance(x, y) au trait, repère local du glyphe)
+    def d_arc(x, y, cx, cy, rx, ry, a0, a1):
+        ang = np.arctan2((y - cy) / ry, (x - cx) / rx)
+        ang = np.where(ang < 0, ang + 2 * np.pi, ang)
+        inside = (ang >= a0) & (ang <= a1)
+        r = np.hypot((x - cx) / rx, (y - cy) / ry)
+        d = np.abs(r - 1) * min(rx, ry)
+        # extrémités de l'arc
+        e = []
+        for a in (a0, a1):
+            ex, ey = cx + rx * np.cos(a), cy + ry * np.sin(a)
+            e.append(np.hypot(x - ex, y - ey))
+        return np.where(inside, d, np.minimum(*e))
+
+    def d_seg(x, y, x0, y0, x1, y1):
+        vx, vy = x1 - x0, y1 - y0
+        t = np.clip(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1)
+        return np.hypot(x - (x0 + t * vx), y - (y0 + t * vy))
+
+    r = (H - sw) / 2
+    glyphs = [
+        (1.10, lambda x, y: np.minimum(d_arc(x, y, 0.55, 0.5, 0.55 - sw / 2, r, np.radians(38), np.radians(360)),
+                                       d_seg(x, y, 0.58, 0.5, 1.10 - sw / 2, 0.5))),
+        (0.86, lambda x, y: np.minimum(d_seg(x, y, 0.0 + sw / 2, H - sw / 2, 0.86 - sw / 2, H - sw / 2),
+                                       d_seg(x, y, 0.86 - sw / 2, H - sw / 2, 0.30, sw / 2))),
+        (1.08, lambda x, y: d_arc(x, y, 0.54, 0.5, 0.54 - sw / 2, r, 0, 2 * np.pi)),
+        (1.08, lambda x, y: d_arc(x, y, 0.54, 0.5, 0.54 - sw / 2, r, 0, 2 * np.pi)),
+    ]
+    gaps = 0.16
+    total = sum(g[0] for g in glyphs) + gaps * (len(glyphs) - 1) + 2 * pad
+    scale = width / total                     # pixels par unité
+    hh = H + 2 * pad
+    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+    X = xx / scale - pad
+    Y = (yy / height) * hh - pad
+    ink = np.zeros((height, width), np.float32)
+    x0 = 0.0
+    px = 1.0 / scale
+    for wdt, f in glyphs:
+        d = f(X - x0, Y)
+        ink = np.maximum(ink, 1 - smooth(d, sw / 2 - px, sw / 2 + px))
+        x0 += wdt + gaps
+    return ink, total / hh               # encre, rapport largeur / hauteur de l'image

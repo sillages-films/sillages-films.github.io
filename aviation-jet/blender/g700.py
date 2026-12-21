@@ -13,9 +13,7 @@ import bpy
 import bmesh  # noqa: E402  (après bpy)
 import numpy as np
 
-L = 33.0          # longueur du fuselage (pointe avant -> pointe arrière)
-R = 1.40          # rayon du tronçon cylindrique
-Y0 = L / 2        # y du nez
+Y0 = 33.0 / 2     # y du nez (L = 33 m, voir profil.py)
 
 
 def y_of(s):
@@ -24,37 +22,7 @@ def y_of(s):
 
 
 # ---------------------------------------------------------------- fuselage
-def _g(x, p):
-    x = np.clip(x, 0.0, 1.0)
-    return np.sin(np.pi / 2 * x) ** p
-
-
-def fuselage_profile(s):
-    """Renvoie (haut, bas, demi-largeur) de la section à l'abscisse s (tableaux numpy)."""
-    s = np.asarray(s, dtype=float)
-    top = np.full_like(s, R)
-    bot = np.full_like(s, -R)
-    w = np.full_like(s, R)
-    # nez : pointe un peu sous l'axe, dessus qui remonte vers le pare-brise, menton plus court
-    n = s < 9.0
-    tip = -0.40
-    top[n] = tip + (R - tip) * _g(s[n] / 8.6, 1.0)
-    bot[n] = tip - (R + tip) * _g(s[n] / 6.4, 0.72)
-    w[n] = R * _g(s[n] / 7.6, 0.85)
-    # cône de queue : le dessous remonte fort, le dessus descend doucement
-    t = s > 20.5
-    k = (s[t] - 20.5) / (L - 20.5)
-    top[t] = R - (R - 0.95) * k ** 2.4
-    bot[t] = -R + (R + 0.62) * k ** 1.55
-    w[t] = R * (1 - 0.86 * k ** 1.6)
-    # fermeture propre de la pointe arrière (sortie APU)
-    end = s > L - 0.35
-    f = np.clip((L - s[end]) / 0.35, 0, 1) ** 0.5
-    mid = (top[end] + bot[end]) / 2
-    top[end] = mid + (top[end] - mid) * f
-    bot[end] = mid + (bot[end] - mid) * f
-    w[end] = w[end] * f
-    return top, bot, w
+from profil import E, L, R, fuselage_profile  # noqa: E402,F401  (profil partagé avec la livrée)
 
 
 def fuselage_mesh(n_around=160):
@@ -68,7 +36,7 @@ def fuselage_mesh(n_around=160):
     th = np.linspace(0, 2 * np.pi, n_around, endpoint=False)
     # léger « carré » (super-ellipse) pour un fuselage moins tubulaire
     c, sn = np.cos(th), np.sin(th)
-    e = 2.15
+    e = E
     cx = np.sign(c) * np.abs(c) ** (2 / e)
     sz = np.sign(sn) * np.abs(sn) ** (2 / e)
     verts = []
@@ -338,10 +306,10 @@ def build(collection, mats):
     wing = loft("aile_droite", wing_sections(), n=56, camber=0.02)
     add("Aile_droite", wing, mats["aile"])
     add("Aile_gauche", mirror_mesh(wing, "aile_gauche"), mats["aile"])
-    add("Derive", loft("derive", fin_sections(), n=48), mats["peinture"])
+    add("Derive", loft("derive", fin_sections(), n=48), mats["derive"])
     stab = loft("stab_droit", stab_sections(), n=40)
-    add("Stab_droit", stab, mats["peinture"])
-    add("Stab_gauche", mirror_mesh(stab, "stab_gauche"), mats["peinture"])
+    add("Stab_droit", stab, mats["aile"])
+    add("Stab_gauche", mirror_mesh(stab, "stab_gauche"), mats["aile"])
     # carénage au sommet de la dérive (ogive avant + arrière)
     add("Ogive_derive", ellipsoid("ogive_derive", (0, -16.5, 6.70), (0.24, 2.2, 0.28)), mats["peinture_sombre"])
     # carénage ventral aile-fuselage

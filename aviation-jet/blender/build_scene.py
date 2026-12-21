@@ -20,6 +20,7 @@ import os
 import sys
 import tempfile
 
+import numpy as np
 import bpy
 import bmesh  # noqa: E402  (après bpy)
 from mathutils import Euler, Matrix, Quaternion, Vector
@@ -171,10 +172,99 @@ def wing_material():
     return m
 
 
+def fin_material():
+    """Dérive : blanche, haut bleu nuit (limite légèrement inclinée, plus basse au bord d'attaque),
+    bord d'attaque en métal poli, inscription « G700 » sur les deux faces."""
+    m = bpy.data.materials.new("Derive")
+    nt = m.node_tree if m.node_tree else None
+    if nt is None:
+        m.use_nodes = True
+        nt = m.node_tree
+    N, Lk = nt.nodes, nt.links
+    b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    Lk.new(tc.outputs["Object"], sep.inputs[0])      # repère du jet (la dérive n'est pas décalée)
+    sepn = N.new("ShaderNodeSeparateXYZ")
+    Lk.new(tc.outputs["Normal"], sepn.inputs[0])
+
+    def op(kind, *ins):
+        """Nœud Math : les entrées sont des sorties de nœuds ou des nombres."""
+        n = N.new("ShaderNodeMath"); n.operation = kind
+        for i, x in enumerate(ins):
+            if isinstance(x, (int, float)):
+                n.inputs[i].default_value = x
+            else:
+                Lk.new(x, n.inputs[i])
+        return n.outputs[0]
+
+    # limite du haut sombre : z = 3,696 - 0,086 y  (4,92 m au bord d'attaque haut, 5,2 m au bord de fuite)
+    val = op("ADD", op("MULTIPLY_ADD", sep.outputs["Y"], 0.086, -3.696), sep.outputs["Z"])
+    top = N.new("ShaderNodeMapRange")
+    top.inputs["From Min"].default_value = -0.01
+    top.inputs["From Max"].default_value = 0.01
+    Lk.new(val, top.inputs["Value"])
+
+    # inscription G700 : projetée sur les flancs, lisible des deux côtés
+    ink, ratio = livree.lettrage_g700(2048, int(2048 / 3.903))
+    rgba = np.zeros(ink.shape + (4,), np.float32)
+    rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = ink
+    rgba[..., 3] = 1
+    img = image_from_array("G700_lettrage", rgba, False)
+    H = 0.46
+    W = H * ratio
+    yc, zc = -15.30, 4.42
+    sgn = op("SIGN", sepn.outputs["X"])
+    u = op("MULTIPLY_ADD", op("MULTIPLY", op("SUBTRACT", sep.outputs["Y"], yc), sgn), 1 / W, 0.5)
+    v = op("MULTIPLY_ADD", op("SUBTRACT", sep.outputs["Z"], zc), 1 / H, 0.5)
+    uv = N.new("ShaderNodeCombineXYZ")
+    Lk.new(u, uv.inputs["X"]); Lk.new(v, uv.inputs["Y"])
+    tx = N.new("ShaderNodeTexImage"); tx.image = img; tx.extension = "CLIP"; tx.interpolation = "Cubic"
+    Lk.new(uv.outputs[0], tx.inputs[0])
+    side = N.new("ShaderNodeMapRange")
+    side.inputs["From Min"].default_value = 0.4
+    side.inputs["From Max"].default_value = 0.6
+    absn = op("ABSOLUTE", sepn.outputs["X"])
+    Lk.new(absn, side.inputs["Value"])
+    sepc = N.new("ShaderNodeSeparateColor")
+    Lk.new(tx.outputs["Color"], sepc.inputs[0])
+    ink_f = op("MULTIPLY", sepc.outputs[0], side.outputs[0])
+
+    # bord d'attaque poli
+    at = N.new("ShaderNodeAttribute"); at.attribute_name = "corde"
+    le = N.new("ShaderNodeMapRange")
+    le.inputs["From Min"].default_value = 0.035
+    le.inputs["From Max"].default_value = 0.045
+    le.inputs["To Min"].default_value = 1.0
+    le.inputs["To Max"].default_value = 0.0
+    Lk.new(at.outputs["Fac"], le.inputs["Value"])
+
+    def mixc(fac, a, c):
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        Lk.new(fac, mx.inputs[0])
+        if isinstance(a, tuple):
+            mx.inputs[6].default_value = (*a, 1)
+        else:
+            Lk.new(a, mx.inputs[6])
+        mx.inputs[7].default_value = (*c, 1)
+        return mx.outputs[2]
+
+    c1 = mixc(top.outputs[0], tuple(livree.BLANC), tuple(livree.NUIT))
+    c2 = mixc(ink_f, c1, (0.025, 0.027, 0.03))
+    c3 = mixc(le.outputs[0], c2, (0.92, 0.93, 0.94))
+    Lk.new(c3, b.inputs["Base Color"])
+    Lk.new(le.outputs[0], b.inputs["Metallic"])
+    b.inputs["Roughness"].default_value = 0.28
+    b.inputs["Coat Weight"].default_value = 1.0
+    b.inputs["Coat Roughness"].default_value = 0.035
+    return m
+
+
 def materials(tex_size):
     mats = {
         "livree": livery_material(tex_size),
         "aile": wing_material(),
+        "derive": fin_material(),
         "peinture": principled("Peinture_blanche", (0.86, 0.865, 0.86), 0.28, coat=1.0),
         "peinture_sombre": principled("Peinture_nuit", (0.010, 0.013, 0.022), 0.25, coat=1.0),
         "nacelle": principled("Nacelle", (0.88, 0.885, 0.88), 0.24, coat=1.0),
