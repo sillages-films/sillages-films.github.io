@@ -17,6 +17,8 @@ NUIT = np.array([0.010, 0.013, 0.022])     # bleu nuit très sombre
 FILET = np.array([0.012, 0.015, 0.024])
 ARGENT = np.array([0.42, 0.44, 0.46])
 CADRE = np.array([0.55, 0.57, 0.60])
+CADRE_COCKPIT = np.array([0.50, 0.52, 0.55])
+VITRE = np.array([0.035, 0.050, 0.058])   # verre teinté, un peu plus clair que la peinture
 
 
 def smooth(x, a, b):
@@ -118,16 +120,15 @@ def generate(size_u=4096, size_s=4096):
 
     # pare-brise et vitres latérales, entièrement dans la calotte sombre, cadres argent
     panes = [
-        [(0.06, 3.55), (0.72, 3.95), (0.78, 4.70), (0.06, 4.50)],   # pare-brise
-        [(0.86, 4.05), (1.15, 4.30), (1.13, 5.15), (0.86, 4.95)],   # vitre latérale avant
-        [(0.90, 5.30), (1.12, 5.42), (1.10, 5.95), (0.90, 5.88)],   # vitre latérale arrière
+        [(0.05, 3.35), (0.80, 3.80), (0.92, 4.85), (0.05, 4.55)],   # pare-brise (un de chaque côté de l'axe)
+        [(0.98, 3.95), (1.22, 4.25), (1.20, 5.15), (0.98, 4.95)],   # vitre latérale
     ]
     for pane in panes:
         sd = quad_sd(pane)
         g = smooth(sd, -0.004, 0.004)
-        fr = np.clip(smooth(sd, -0.040, -0.032) - g, 0, 1)
+        fr = np.clip(smooth(sd, -0.036, -0.028) - g, 0, 1)
         glass = np.maximum(glass, g)
-        col = col * (1 - fr[..., None]) + CADRE * fr[..., None]
+        col = col * (1 - fr[..., None]) + CADRE_COCKPIT * fr[..., None]
 
     # --- porte d'entrée (côté gauche, derrière le cockpit) : simple joint
     left = side < 0
@@ -141,7 +142,7 @@ def generate(size_u=4096, size_s=4096):
     col = col * (1 - jt) + CADRE * jt
 
     # la vitre ne doit pas garder la couleur de la peinture
-    col = col * (1 - glass[..., None]) + np.array([0.004, 0.005, 0.007]) * glass[..., None]
+    col = col * (1 - glass[..., None]) + VITRE * glass[..., None]
 
     rgba = np.ones(U.shape + (4,), np.float32)
     rgba[..., :3] = col

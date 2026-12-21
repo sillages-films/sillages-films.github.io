@@ -132,7 +132,12 @@ def livery_material(tex_size):
     rough.inputs["To Max"].default_value = 0.02
     Lk.new(sep.outputs[0], rough.inputs["Value"])
     Lk.new(rough.outputs[0], b.inputs["Roughness"])
-    b.inputs["Coat Weight"].default_value = 1.0
+    # vernis sur la peinture seulement : le verre n'a pas de vernis, il reflète net et laisse voir sa teinte
+    coat = N.new("ShaderNodeMapRange")
+    coat.inputs["To Min"].default_value = 1.0
+    coat.inputs["To Max"].default_value = 0.0
+    Lk.new(sep.outputs[0], coat.inputs["Value"])
+    Lk.new(coat.outputs[0], b.inputs["Coat Weight"])
     b.inputs["Coat Roughness"].default_value = 0.035
     # légère peau d'orange du vernis : bosse très fine
     nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 900.0
