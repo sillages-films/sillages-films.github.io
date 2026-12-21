@@ -46,3 +46,16 @@ Les images vont de `f0001.png` à `f0300.png` (30 i/s). La vidéo pour le scroll
 - Ciel : texture de ciel physique (soleil bas à l'avant gauche, comme la maquette) + lampe `Soleil`.
 - Nuages : objet `Mer_de_nuages` (volume, 60 km de côté, entre 260 et 620 m sous le jet), qui défile vers l'arrière à 60 m/s ; `Brume_horizon` fond les nuages lointains dans l'horizon.
 - Rendu : Cycles, 256 échantillons adaptatifs, débruitage, flou de mouvement, AgX.
+
+## Temps de rendu (mesuré le 21/12/2026)
+
+Dans la cabine, une image 9:16 prend environ 16 min sur le Mac mini. Dès que les nuages en volume entrent dans le champ, le temps passe à plus d'une heure. Test sur le plan K3 (image 97), recadrage en pleine définition :
+
+| Réglage | Temps | Écart avec 256 échantillons |
+|---|---|---|
+| 256 échantillons, seuil 0.02 (réglage complet) | 100 % | — |
+| `--samples 128 --seuil 0.03` | 53 % | invisible |
+| `--samples 64 --seuil 0.04` | 27 % | invisible en image fixe |
+| 128 échantillons et 2 rebonds de volume | 43 % | nuages nettement plus sombres : à éviter |
+
+Le pas de calcul des volumes (`volume_step_rate`) ne change rien dans Blender 5.3.

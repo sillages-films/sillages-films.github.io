@@ -7,7 +7,7 @@ Exemples :
     blender -b SILLAGES_jet_G700.blend --python render.py -- --format 9x16 --keys --scale 40 --samples 32 --out controle
 
 Options : --format 16x9|9x16, --frames 1-300 ou 1,46,97, --keys (les 7 repères du storyboard),
-          --scale pourcentage de la résolution, --samples, --cpu, --no-clouds (test rapide), --out dossier,
+          --scale pourcentage de la résolution, --samples, --seuil (seuil adaptatif, 0.02 par défaut), --cpu, --no-clouds (test rapide), --out dossier,
           --rapide (réglages pour une nuit : 48 échantillons débruités, nuages calculés plus grossièrement),
           --tout (refait aussi les images déjà rendues ; par défaut on les saute, pour reprendre après une coupure).
 """
@@ -21,11 +21,11 @@ import bpy
 def parse():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     o = {"format": "16x9", "frames": None, "keys": False, "scale": 100, "samples": None, "cpu": False,
-         "out": "rendu", "no_clouds": False, "rapide": False, "tout": False}
+         "seuil": None, "out": "rendu", "no_clouds": False, "rapide": False, "tout": False}
     i = 0
     while i < len(a):
         k = a[i]
-        if k in ("--format", "--frames", "--scale", "--samples", "--out"):
+        if k in ("--format", "--frames", "--scale", "--samples", "--seuil", "--out"):
             o[k[2:]] = a[i + 1]; i += 1
         elif k == "--keys":
             o["keys"] = True
@@ -89,6 +89,8 @@ def main():
         sc.cycles.volume_max_steps = 256
     if o["samples"]:
         sc.cycles.samples = int(o["samples"])
+    if o["seuil"]:
+        sc.cycles.adaptive_threshold = float(o["seuil"])
     if o["cpu"] or not use_gpu():
         sc.cycles.device = "CPU"
     else:
