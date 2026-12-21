@@ -19,6 +19,8 @@ Tout est en code local : Three.js r170 (copié dans `vendor/`), Chromium headles
 | `muse/16x9/`, `muse/9x16/` | Les 7 images clés K1 à K7. |
 | `muse/PROMPT-GEMINI.txt` | Prompt prêt à coller (Gemini / Veo / Muse). |
 | `tools/` | Scripts de rendu et de mesure (voir plus bas). |
+| `blender/` | **Reprise dans Blender** (21.12.2026) : G700 modélisé, ciel physique, nuages en volume, même caméra relevée image par image. Voir `blender/README.md`. |
+| `tools/bake_camera.js` | Relève caméra et jet image par image pour Blender (`window.state()` en mode rendu). |
 | `v2.html` + `vendor/addons/` | Version texturée (nuages volumétriques, bloom). **Rejetée par le client**, gardée pour mémoire. |
 
 ## Lancer la scène

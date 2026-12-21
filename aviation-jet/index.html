@@ -538,6 +538,9 @@ loader.load('./interior-extended.jpg', tex => {
     window.renderP = (p, t) => { update(0.5, t, p); renderer.render(scene, camera); };
     window.dbg = () => ({ cam: camera.position.toArray(), jet: jet.position.toArray(), box: (() => { const b = new THREE.Box3().setFromObject(jet); return [b.min.toArray(), b.max.toArray()]; })() });
     window.camDir = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return [d.x, d.y, d.z]; };
+    // état complet de l'image (caméra, jet, cabine) : sert au relevé pour Blender (tools/bake_camera.js)
+    window.state = () => ({ cam: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov, aspect: camera.aspect,
+      jet: jet.position.toArray(), jr: [jet.rotation.x, jet.rotation.y, jet.rotation.z], glass: glassMat.opacity, photo: photoMat.color.r, cabin: cabin.visible });
     window.sceneReady = true;
     return;
   }
