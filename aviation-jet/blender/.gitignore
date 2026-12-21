@@ -2,3 +2,4 @@
 *.blend1
 rendu/
 controle/
+__pycache__/
