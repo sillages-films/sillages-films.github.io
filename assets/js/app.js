@@ -1,17 +1,17 @@
 /*
  * Point d'entrée : scroll fluide, scène WebGL, langue, thème, navigation Barba et vues.
  */
-import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=28";
-import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=28";
-import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=28";
-import { filmsMenu } from "./anim/filmsmenu.js?v=28";
-import { specularButtons } from "./anim/specular.js?v=28";
-import { runLoader } from "./anim/preloader.js?v=28";
-import { initHome } from "./anim/home.js?v=28";
-import { initCategory } from "./anim/category.js?v=28";
-import { initLegal } from "./anim/legal.js?v=28";
-import { createLightbox } from "./anim/lightbox.js?v=28";
-import { transitions, bands } from "./anim/transitions.js?v=28";
+import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=29";
+import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=29";
+import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=29";
+import { filmsMenu } from "./anim/filmsmenu.js?v=29";
+import { specularButtons } from "./anim/specular.js?v=29";
+import { runLoader } from "./anim/preloader.js?v=29";
+import { initHome } from "./anim/home.js?v=29";
+import { initCategory } from "./anim/category.js?v=29";
+import { initLegal } from "./anim/legal.js?v=29";
+import { createLightbox } from "./anim/lightbox.js?v=29";
+import { transitions, bands } from "./anim/transitions.js?v=29";
 
 const { gsap, ScrollTrigger, SplitText, Flip, CustomEase, Lenis, barba } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase);
@@ -50,7 +50,7 @@ gsap.ticker.lagSmoothing(0);
 let gl = null;
 if (useGL) {
   try {
-    const { GL } = await import("./gl/scene.js?v=28");
+    const { GL } = await import("./gl/scene.js?v=29");
     gl = new GL(document.querySelector("canvas.gl"));
     html.classList.add("gl-on");
   } catch (e) {
@@ -172,6 +172,8 @@ const samePage = (url) => url.pathname.replace(/index\.html$/, "") === location.
 window.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href]");
   if (!a || a.target === "_blank" || e.metaKey || e.ctrlKey) return;
+  // ces liens ont leur propre action (ouvrir une photo, ouvrir ou fermer le menu Films) : on les laisse faire
+  if (a.matches("[data-lightbox], [aria-controls], .films-menu__item")) return;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   if (!url.hash) {

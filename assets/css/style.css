@@ -393,23 +393,15 @@ html.gl-on .media[data-gl] { background: transparent; }
 .stills { margin-top: 18vh; }
 .stills__head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 5vh; }
 /* Photos : un mur de galerie. Chaque rangée occupe toute la largeur à hauteur égale,
-   chaque photo garde son format (aucun recadrage). Trois rangées, puis « Voir toutes les photos ». */
+   chaque photo garde son format (aucun recadrage). Toutes les photos sont affichées. */
 .stills { --sg: clamp(8px, 0.9vw, 16px); }
 .stills__track { display: flex; flex-direction: column; gap: var(--sg); }
 .stills__row { display: flex; gap: var(--sg); }
-.stills__row.is-folded { display: none; }
 .stills__track .card { flex: none; display: block; }
 .stills__track .card .card__inner, .stills__track .card .media { width: 100%; height: 100%; }
 .stills__track .card .media { aspect-ratio: auto !important; }
 .stills__track .card__meta { display: none; }
 .stills__track .media.is-real { background: var(--bg-2); } /* en attendant l'image : la teinte du fond, pas du noir */
-.stills__more {
-  display: inline-flex; gap: 10px; align-items: baseline; margin-top: 5vh;
-  font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--fg);
-  padding: 14px 0; cursor: pointer; transition: color 0.3s;
-}
-.stills__more:hover { color: var(--fg-2); }
-.stills__more[hidden] { display: none; }
 .stills__n { color: var(--fg-2); font-variant-numeric: tabular-nums; }
 
 .c-contact { padding: 18vh var(--gutter) 20vh; background: var(--graphite); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 28px; }

@@ -2,10 +2,10 @@
  * Pages univers : titre-masque qui libère la vidéo, About Us mot à mot, portraits en profondeur,
  * galerie WebGL, photos en défilement horizontal, univers suivant qui s'approche.
  */
-import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=28";
-import { reveals } from "./reveal.js?v=28";
-import { playSlot, filmReel } from "../media.js?v=28";
-import { createCarousel } from "./carousel.js?v=28";
+import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=29";
+import { reveals } from "./reveal.js?v=29";
+import { playSlot, filmReel } from "../media.js?v=29";
+import { createCarousel } from "./carousel.js?v=29";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
@@ -175,13 +175,12 @@ export function initCategory(ctx) {
 }
 
 /**
- * Mur de photos « justifié » : on remplit chaque rangée jusqu'à la largeur du conteneur,
- * puis on ajuste sa hauteur pour qu'elle tombe juste. Les photos gardent leur format.
- * Seules les premières rangées sont visibles ; le bouton déplie le reste sur place.
+ * Mur de photos « justifié » : chaque rangée, la dernière comprise, occupe toute la largeur ;
+ * sa hauteur s'ajuste pour tomber juste. Les photos gardent leur format.
+ * Toutes les photos sont affichées d'emblée.
  */
 function wallLayout(stills) {
   const track = stills.querySelector(".stills__track");
-  const more = stills.querySelector(".stills__more");
   const cards = [...track.querySelectorAll(".card")];
   if (!cards.length) return null;
   const ratio = (c) => {
@@ -189,26 +188,35 @@ function wallLayout(stills) {
     return w / h || 0.8;
   };
   const ar = cards.map(ratio);
-  const VISIBLE = 3;
-  let open = false, lastW = 0;
+  let lastW = 0;
 
   function layout() {
     const W = track.clientWidth;
     if (!W || W === lastW) return;
     lastW = W;
-    const gap = parseFloat(getComputedStyle(stills).getPropertyValue("--sg")) || 12;
+    const gap = parseFloat(getComputedStyle(track).rowGap) || 0; // l'écart réel, en px
     const target = innerWidth > 900 ? Math.min(Math.max(innerHeight * 0.36, 240), 420) : 150;
+    // on cherche le découpage (dans l'ordre) où toutes les rangées sont pleines et le plus près de la hauteur voulue
+    const n = cards.length;
+    const best = [{ cost: 0, from: 0, h: 0 }];
+    for (let end = 1; end <= n; end++) {
+      best[end] = { cost: Infinity, from: 0, h: target };
+      for (let from = end - 1, sum = 0; from >= 0; from--) {
+        sum += ar[from];
+        const h = (W - gap * (end - from - 1)) / sum;
+        if (h <= 0) break;
+        const cost = best[from].cost + Math.log(h / target) ** 2;
+        if (cost < best[end].cost) best[end] = { cost, from, h };
+      }
+    }
     const rows = [];
-    let cur = [], sum = 0;
-    cards.forEach((c, i) => {
-      cur.push(i); sum += ar[i];
-      if (sum * target + gap * (cur.length - 1) >= W) { rows.push({ idx: cur, h: (W - gap * (cur.length - 1)) / sum }); cur = []; sum = 0; }
-    });
-    // dernière rangée incomplète : hauteur normale, pas étirée
-    if (cur.length) rows.push({ idx: cur, h: target });
-    track.replaceChildren(...rows.map((r, k) => {
+    for (let end = n; end > 0; end = best[end].from) {
+      const { from, h } = best[end];
+      rows.unshift({ idx: Array.from({ length: end - from }, (_, k) => from + k), h });
+    }
+    track.replaceChildren(...rows.map((r) => {
       const row = document.createElement("div");
-      row.className = "stills__row" + (!open && k >= VISIBLE ? " is-folded" : "");
+      row.className = "stills__row";
       r.idx.forEach((i) => {
         cards[i].style.width = `${(ar[i] * r.h).toFixed(1)}px`;
         cards[i].style.height = `${r.h.toFixed(1)}px`;
@@ -216,22 +224,11 @@ function wallLayout(stills) {
       });
       return row;
     }));
-    const hidden = rows.slice(VISIBLE).reduce((n, r) => n + r.idx.length, 0);
-    more.hidden = open || hidden === 0;
   }
 
-  const unfold = () => {
-    open = true;
-    const rows = [...track.querySelectorAll(".stills__row.is-folded")];
-    rows.forEach((r) => r.classList.remove("is-folded"));
-    more.hidden = true;
-    // les volets de chaque photo (voir GALERIE) se jouent d'eux-mêmes en entrant dans l'écran
-    ST.refresh();
-  };
-  more.addEventListener("click", unfold);
   let t = 0;
   const onResize = () => { clearTimeout(t); t = setTimeout(() => { layout(); ST.refresh(); }, 150); };
   window.addEventListener("resize", onResize);
   layout();
-  return { destroy: () => { more.removeEventListener("click", unfold); window.removeEventListener("resize", onResize); } };
+  return { destroy: () => { window.removeEventListener("resize", onResize); } };
 }
