@@ -7,10 +7,13 @@ Exemples :
     blender -b SILLAGES_jet_G700.blend --python render.py -- --format 9x16 --keys --scale 40 --samples 32 --out controle
 
 Options : --format 16x9|9x16, --frames 1-300 ou 1,46,97, --keys (les 7 repères du storyboard),
-          --scale pourcentage de la résolution, --samples, --cpu, --no-clouds (test rapide), --out dossier.
+          --scale pourcentage de la résolution, --samples, --cpu, --no-clouds (test rapide), --out dossier,
+          --rapide (réglages pour une nuit : 48 échantillons débruités, nuages calculés plus grossièrement),
+          --tout (refait aussi les images déjà rendues ; par défaut on les saute, pour reprendre après une coupure).
 """
 import os
 import sys
+import time
 
 import bpy
 
@@ -18,7 +21,7 @@ import bpy
 def parse():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     o = {"format": "16x9", "frames": None, "keys": False, "scale": 100, "samples": None, "cpu": False,
-         "out": "rendu", "no_clouds": False}
+         "out": "rendu", "no_clouds": False, "rapide": False, "tout": False}
     i = 0
     while i < len(a):
         k = a[i]
@@ -30,6 +33,10 @@ def parse():
             o["cpu"] = True
         elif k == "--no-clouds":
             o["no_clouds"] = True
+        elif k == "--rapide":
+            o["rapide"] = True
+        elif k == "--tout":
+            o["tout"] = True
         i += 1
     return o
 
@@ -73,6 +80,13 @@ def main():
     sc.render.resolution_x, sc.render.resolution_y = w, h
     sc.render.resolution_percentage = int(o["scale"])
     sc.camera = bpy.data.objects["CAM_" + o["format"]]
+    sc.render.use_persistent_data = True       # garde la scène en mémoire d'une image à l'autre
+    if o["rapide"]:
+        sc.cycles.samples = 48
+        sc.cycles.adaptive_threshold = 0.04
+        sc.cycles.volume_bounces = 2
+        sc.cycles.volume_step_rate = 4.0
+        sc.cycles.volume_max_steps = 256
     if o["samples"]:
         sc.cycles.samples = int(o["samples"])
     if o["cpu"] or not use_gpu():
@@ -87,7 +101,12 @@ def main():
         sc.frame_set(f)
         label = names.get(f, "").split(" ")[0]
         sc.render.filepath = os.path.join(os.path.abspath(o["out"]), (label + "_" if o["keys"] and label else "") + f"f{f:04d}.png")
+        if not o["tout"] and os.path.exists(sc.render.filepath):
+            print("déjà rendue", f, flush=True)
+            continue
+        t0 = time.time()
         bpy.ops.render.render(write_still=True)
+        print(f"{time.time() - t0:.0f} s", end=" ", flush=True)
         print("image", f, "->", sc.render.filepath, flush=True)
 
 
