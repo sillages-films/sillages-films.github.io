@@ -407,6 +407,9 @@ def clouds(sc):
     m2 = N.new("ShaderNodeMath"); m2.operation = "MULTIPLY"
     Lk.new(m1.outputs[0], m2.inputs[0]); Lk.new(edge.outputs[0], m2.inputs[1])
     Lk.new(m2.outputs[0], vol.inputs["Density"])
+    # Calcul pas à pas (mode « biased ») avec un pas fin : en mode non biaisé, Cycles estime mal
+    # la densité maximale de ce volume très plat (60 km sur 360 m) et laisse des stries claires.
+    m.cycles.volume_step_rate = 0.003
     me.materials.append(m)
 
     # défilement : le motif recule (vers -Y) de 60 m/s ; t = 2 s à la première image, comme la maquette
@@ -415,18 +418,6 @@ def clouds(sc):
         loc.default_value = (0.0, 60.0 * t, 0.0)
         loc.keyframe_insert("default_value", frame=fr)
     linear_fcurves(m.node_tree)
-    # Découpe en 3 x 3 morceaux de 20 km. D'un seul bloc de 60 km sur 360 m d'épaisseur,
-    # Cycles estime mal la densité maximale par zone : stries claires dans les nuages proches
-    # et taches de grain. Le motif reste continu (il dépend de la position dans le monde).
-    n = 3
-    ob.scale = (1 / n, 1 / n, 1)
-    for i in range(n):
-        for j in range(n):
-            t = ob if (i, j) == (n // 2, n // 2) else ob.copy()
-            if t is not ob:
-                t.name = f"Mer_de_nuages_{i}{j}"
-                sc.collection.objects.link(t)
-            t.location = ((i - n // 2) * size / n, (j - n // 2) * size / n, 0.0)
     return ob
 
 
@@ -705,7 +696,7 @@ def render_settings(sc):
     cy.volume_bounces = 4
     cy.glossy_bounces = 4
     cy.transparent_max_bounces = 8
-    for k, v in (("volume_step_rate", 2.0), ("volume_max_steps", 512), ("volume_preview_step_rate", 4.0)):
+    for k, v in (("volume_biased", True), ("volume_step_rate", 1.0), ("volume_max_steps", 4096), ("volume_preview_step_rate", 4.0)):
         if hasattr(cy, k):
             setattr(cy, k, v)
     vs = sc.view_settings
