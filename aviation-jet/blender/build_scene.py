@@ -415,6 +415,18 @@ def clouds(sc):
         loc.default_value = (0.0, 60.0 * t, 0.0)
         loc.keyframe_insert("default_value", frame=fr)
     linear_fcurves(m.node_tree)
+    # Découpe en 3 x 3 morceaux de 20 km. D'un seul bloc de 60 km sur 360 m d'épaisseur,
+    # Cycles estime mal la densité maximale par zone : stries claires dans les nuages proches
+    # et taches de grain. Le motif reste continu (il dépend de la position dans le monde).
+    n = 3
+    ob.scale = (1 / n, 1 / n, 1)
+    for i in range(n):
+        for j in range(n):
+            t = ob if (i, j) == (n // 2, n // 2) else ob.copy()
+            if t is not ob:
+                t.name = f"Mer_de_nuages_{i}{j}"
+                sc.collection.objects.link(t)
+            t.location = ((i - n // 2) * size / n, (j - n // 2) * size / n, 0.0)
     return ob
 
 

@@ -96,7 +96,9 @@ def main():
     else:
         sc.cycles.device = "GPU"
     if o["no_clouds"]:
-        bpy.data.objects["Mer_de_nuages"].hide_render = True
+        for ob in bpy.data.objects:
+            if ob.name.startswith("Mer_de_nuages"):
+                ob.hide_render = True
     os.makedirs(o["out"], exist_ok=True)
     names = {m.frame: m.name for m in sc.timeline_markers}
     for f in frames_of(o, sc):
