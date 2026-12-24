@@ -175,6 +175,13 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 .footer a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; color: var(--fg-2); }
 .footer .link-roll, .header .link-roll { height: 48px; overflow: visible; line-height: 1.4; }
 .link-roll > span:last-child { display: none; }
+/* fin des pages univers : l'image du suivant remplit l'écran jusqu'en bas, et le pied de page est posé dessus */
+@media (orientation: portrait) {
+  .c-next { --tail: calc(env(safe-area-inset-bottom, 0px) + 98px); height: var(--full); }
+  .c-next__sticky { padding-bottom: calc(var(--tail) + 10px); }
+  .c-next + .footer { --tail: calc(env(safe-area-inset-bottom, 0px) + 98px); position: relative; z-index: 3; height: var(--tail); margin-top: calc(-1 * var(--tail)); padding-top: 0; pointer-events: none; }
+  .c-next + .footer a { pointer-events: auto; }
+}
 
 /* ─── Menu Films : trois bandes horizontales, la première commence sous la barre ─── */
 .films-menu { --s: calc((100% - var(--over)) / 3); }
