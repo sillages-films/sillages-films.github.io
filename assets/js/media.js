@@ -4,6 +4,7 @@
  * soit un bloc étiqueté dessiné dans un <canvas> (motif monochrome propre à l'univers).
  * Les blocs "vidéo" sont animés (timecode, mouvement lent) pour servir de textures vivantes.
  */
+import { t } from "./i18n.js?v=29";
 
 const SITE = window.SITE;
 const animated = new Set();
@@ -233,7 +234,7 @@ function filmPlacement(items) {
 }
 
 /** Ajoute le numéro de version (config.js) à l'adresse d'un média local : un fichier remplacé est rechargé. */
-const versioned = (src) => (SITE.version && !/^(https?:|data:|blob:)/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}v=${SITE.version}` : src);
+const versioned = (src) => (SITE.version && !/^(https?:|data:|blob:)|[?&]v=/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}v=${SITE.version}` : src);
 
 export function buildGalleries(root) {
   // films : un carrousel circulaire (anim/carousel.js) remplace la grille
@@ -271,7 +272,7 @@ export function filmReel(cat) {
     const still = /\.(jpe?g|png|webp|avif)(\?|$)/i.test(e.src);
     const node = still ? { currentSrc: versioned(e.src), src: versioned(e.src), alt: e.title || "" } : null;
     return {
-      card: { src: versioned(e.poster), title: e.title || "", video: still ? null : versioned(e.src) },
+      card: { src: versioned(e.poster), title: e.title || "", video: still ? null : versioned(e.clip || e.src) },
       slot: {
         el: { dataset: { media: `${cat}.films.${i}` } }, real: true, type: still ? "photo" : "video", node,
         ratio: e.ratio || "16:9", full: versioned(e.full || e.src), poster: versioned(e.poster),
@@ -437,7 +438,77 @@ function dropAboutOnPhone(root) {
   if (phonePortrait.matches) root.querySelectorAll(".c-about").forEach((s) => s.remove());
 }
 
+const ARROW = `<span class="go" aria-hidden="true"><svg viewBox="0 0 22 12"><path d="M0 6h21M15.5.5 21 6l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>`;
+
+/** Téléphone : chaque univers devient un écran entier (accueil), et l'ouverture des pages accueille film ou scène 3D. */
+function phonePages(root) {
+  if (!phonePortrait.matches || root.querySelector(".layer")) return;
+  const worlds = root.querySelector(".worlds");
+  if (worlds) {
+    const items = [...worlds.querySelectorAll(".worlds__list > li")];
+    const names = ["yacht", "auto", "aviation"];
+    const screen = (li, key, label) => {
+      li.classList.add("layer");
+      const m = document.createElement("div");
+      m.className = "media";
+      m.setAttribute("data-wait", "");
+      Object.assign(m.dataset, { media: `phone.${key}`, type: "video", ratio: "9:16", label });
+      li.prepend(m);
+      const link = li.querySelector(".world"), row = document.createElement("span");
+      row.className = "world__row";
+      row.append(link.querySelector(".world__desc"));
+      row.insertAdjacentHTML("beforeend", ARROW);
+      link.append(row);
+    };
+    items.forEach((li, i) => screen(li, names[i], names[i]));
+    const reel = document.createElement("li");
+    reel.innerHTML = `<button type="button" class="world" data-reel><span class="world__word" data-i18n="showreel.overline">${t("showreel.overline")}</span><span class="world__desc" data-i18n="showreel.desc">${t("showreel.desc")}</span></button>`;
+    items[0].parentElement.append(reel);
+    screen(reel, "reel", "Showreel");
+    for (let i = 0; i <= items.length + 1; i++) {
+      const s = document.createElement("i");
+      s.className = "worlds__snap";
+      s.style.top = `calc(var(--full) * ${i})`;
+      worlds.append(s);
+    }
+    worlds.querySelector(".worlds__bg")?.remove();
+    root.querySelector(".reel")?.remove();
+    const line = document.createElement("p");
+    line.className = "hero__line";
+    line.dataset.i18n = "hero.line";
+    line.textContent = t("hero.line");
+    root.querySelector(".hero").append(line);
+  }
+  const hero = root.querySelector(".c-hero");
+  if (hero) {
+    const m = hero.querySelector(".media"), cat = m.dataset.kind;
+    const pin = document.createElement("div");
+    pin.className = "scene__pin";
+    pin.append(...hero.children);
+    hero.append(pin);
+    if (SITE.scenes && SITE.scenes[cat]) { hero.classList.add("is-scene"); m.removeAttribute("data-media"); }
+    else if (resolvePath(`phone.${cat}Open`)) m.dataset.media = `phone.${cat}Open`;
+    hero.querySelector(".c-hero__meta").insertAdjacentHTML("beforeend", `<a class="scene__skip" href="#films" data-i18n="scene.skip">${t("scene.skip")}</a>`);
+  }
+  const next = root.querySelector(".c-next");
+  if (next) {
+    const link = next.querySelector(".c-next__sticky"), m = link.querySelector(".media");
+    m.dataset.media = `phone.${m.dataset.kind}`;
+    m.setAttribute("data-wait", "");
+    const layer = document.createElement("div"), row = document.createElement("span");
+    layer.className = "layer";
+    row.className = "world__row";
+    row.append(link.querySelector(".c-next__top"));
+    row.insertAdjacentHTML("beforeend", ARROW);
+    link.querySelector(".c-next__media").remove();
+    link.append(row);
+    layer.append(m, link);
+    next.append(layer);
+  }
+}
+
 export function buildMedia(root = document) {
+  phonePages(root);
   dropAboutOnPhone(root);
   buildGalleries(root);
   dropMissingPortraits(root);
@@ -465,7 +536,7 @@ export function buildMedia(root = document) {
         node.alt = el.dataset.alt || el.dataset.label || "";
         node.decoding = "async";
         node.loading = "lazy";
-        node.src = versioned(entry.src);
+        node.src = versioned(phonePortrait.matches && entry.light ? entry.light : entry.src);
       }
       el.appendChild(node);
       el.classList.add("is-real");
@@ -592,7 +663,7 @@ export function cloneSlot(slot, target, { sound = false } = {}) {
       });
     } else {
       n = document.createElement("img");
-      n.src = slot.node.currentSrc || slot.node.src;
+      n.src = sound ? versioned(slot.full) : slot.node.currentSrc || slot.node.src;
       n.alt = slot.node.alt;
     }
     target.appendChild(n);

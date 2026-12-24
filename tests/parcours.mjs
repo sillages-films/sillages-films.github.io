@@ -23,6 +23,14 @@ const LB = `document.querySelector(".lightbox").classList.contains("is-open")`;
 const MENU = `!document.querySelector(".films-menu").hidden`;
 const FILMS = `[aria-controls="films-menu"]`;
 const top = (sel, dy = 0) => `(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].pop(); window.scrollTo(0, e.getBoundingClientRect().top + scrollY - ${dy}); })()`;
+/** Défile comme un visiteur, jusqu'à ce que l'élément soit à l'écran et que rien ne le recouvre. */
+async function montre(p, sel) {
+  for (let i = 0; i < 40; i++) {
+    if (await p.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return y > 60 && y < innerHeight - 60 && !!t && e.contains(t); })()`)) { await sleep(1000); return; }
+    await p.ev("window.scrollBy(0, innerHeight * 0.25)"); await sleep(150);
+  }
+  throw Error(`on n'atteint jamais ${sel} en défilant`);
+}
 /** Ouvre un film : toucher une carte du carrousel, n'importe laquelle. */
 async function film(p, side = false) {
   await p.ev(top(".films__ring", 260));
@@ -38,8 +46,7 @@ const SMALL = (root = "document") => `[...${root}.querySelectorAll("a[href], but
 const T = {
   "1 univers": async () => {
     for (const o of [TEL, PC]) await page("index.html", o, async (p) => {
-      await p.ev(`window.scrollTo(0, ${o.phone ? `document.querySelector(".worlds").getBoundingClientRect().top + scrollY + 40` : "innerHeight * 0.95"})`);
-      await sleep(1600);
+      await montre(p, `.world[href="yacht.html"]`);
       await p.tap(`.world[href="yacht.html"]`);
       ok(await p.until(`${PATH} === "/yacht.html"`), "Yacht ne s'ouvre pas");
       await sleep(2200);
@@ -87,7 +94,7 @@ const T = {
   }),
   "4 rotation et retour": async () => {
     await page("index.html", TEL, async (p) => {
-      await p.ev(top(".worlds", -60)); await sleep(1500);
+      await montre(p, `.world[href="yacht.html"]`);
       const y = await p.ev("scrollY");
       await p.tap(`.world[href="yacht.html"]`); ok(await p.until(`${PATH} === "/yacht.html"`), "Yacht ne s'ouvre pas"); await sleep(2500);
       await film(p); const yf = await p.ev("scrollY");

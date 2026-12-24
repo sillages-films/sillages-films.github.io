@@ -505,94 +505,6 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
 .loader__film-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } /* le même film, noir rendu transparent (filmgl.js) */
 .loader__mono { position: absolute; left: 50%; top: 50%; height: clamp(120px, 22vh, 220px); width: auto; opacity: 0; } /* centrage : xPercent / yPercent (GSAP) */
 
-/* ═══════════ TÉLÉPHONE TENU DROIT (v4) ═══════════
-   Un seul fond continu, le métal brossé du pack « Vertical v2 » (1440 × 15360 px), coupé en six panneaux 9:16
-   (assets/brand/fond-mobile/, 16 px de recouvrement pour qu'aucun raccord ne se voie) posés bout à bout sur le body.
-   Le premier panneau est l'accueil : le logo et le nom y sont dessinés. Les autres pages commencent au deuxième.
-   Pour les pages plus longues que l'image, elle continue en miroir (panneaux 7 à 11), puis en boucle. */
-@media (max-width: 900px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse) {
-  :root {
-    --tile: 177.7778vw;        /* un panneau : 2560 / 1440 de la largeur */
-    --shift: calc(var(--tile) * -1);
-    --fond-bas: #0c0d0f;       /* le bas de l'image */
-  }
-  html[data-page="home"] { --shift: 0px; }
-  html { background: var(--fond-bas); }
-  body {
-    background-color: var(--fond-bas);
-    /* 1 à 6 : l'image telle quelle ; 7 à 11 : la même image en miroir, remontée jusqu'au panneau 2 ; puis la boucle
-       2 → 11 recommence (mêmes fichiers, rien de plus à télécharger). Les raccords tombent sur des lignes identiques. */
-    background-image:
-      url("../brand/fond-mobile/fond-1.webp"),
-      url("../brand/fond-mobile/fond-2.webp"),
-      url("../brand/fond-mobile/fond-3.webp"),
-      url("../brand/fond-mobile/fond-4.webp"),
-      url("../brand/fond-mobile/fond-5.webp"),
-      url("../brand/fond-mobile/fond-6.webp"),
-      url("../brand/fond-mobile/fond-7.webp"),
-      url("../brand/fond-mobile/fond-8.webp"),
-      url("../brand/fond-mobile/fond-9.webp"),
-      url("../brand/fond-mobile/fond-10.webp"),
-      url("../brand/fond-mobile/fond-11.webp"),
-      url("../brand/fond-mobile/fond-2.webp"),
-      url("../brand/fond-mobile/fond-3.webp"),
-      url("../brand/fond-mobile/fond-4.webp"),
-      url("../brand/fond-mobile/fond-5.webp"),
-      url("../brand/fond-mobile/fond-6.webp"),
-      url("../brand/fond-mobile/fond-7.webp"),
-      url("../brand/fond-mobile/fond-8.webp"),
-      url("../brand/fond-mobile/fond-9.webp"),
-      url("../brand/fond-mobile/fond-10.webp"),
-      url("../brand/fond-mobile/fond-11.webp");
-    background-repeat: no-repeat;
-    background-size: 100% auto;
-    background-position:
-      0 calc(var(--shift) + var(--tile) * 0),
-      0 calc(var(--shift) + var(--tile) * 1),
-      0 calc(var(--shift) + var(--tile) * 2),
-      0 calc(var(--shift) + var(--tile) * 3),
-      0 calc(var(--shift) + var(--tile) * 4),
-      0 calc(var(--shift) + var(--tile) * 5),
-      0 calc(var(--shift) + var(--tile) * 6),
-      0 calc(var(--shift) + var(--tile) * 7),
-      0 calc(var(--shift) + var(--tile) * 8),
-      0 calc(var(--shift) + var(--tile) * 9),
-      0 calc(var(--shift) + var(--tile) * 10),
-      0 calc(var(--shift) + var(--tile) * 11),
-      0 calc(var(--shift) + var(--tile) * 12),
-      0 calc(var(--shift) + var(--tile) * 13),
-      0 calc(var(--shift) + var(--tile) * 14),
-      0 calc(var(--shift) + var(--tile) * 15),
-      0 calc(var(--shift) + var(--tile) * 16),
-      0 calc(var(--shift) + var(--tile) * 17),
-      0 calc(var(--shift) + var(--tile) * 18),
-      0 calc(var(--shift) + var(--tile) * 19),
-      0 calc(var(--shift) + var(--tile) * 20);
-  }
-  /* la page se lève du noir quand le haut du fond est prêt (app.js) ; filet de sécurité si le script ne tourne pas */
-  html:not(.is-loaded) body { opacity: 0; animation: fond-secours 0.8s ease-out 4s forwards; }
-  @keyframes fond-secours { to { opacity: 1; } }
-  .loader { display: none; }
-
-  /* Accueil : le haut du fond, rien par-dessus (le nom reste lisible par les lecteurs d'écran : .hero__mark) */
-  .hero { height: max(100vh, var(--tile)); height: max(100svh, var(--tile)); }
-  .hero__stage, .hero__tagline, .hero__name { display: none; }
-  /* le monogramme du menu n'apparaît qu'une fois l'accueil passé : le logo est déjà au centre */
-  html.is-loaded[data-page="home"] .header__brand { transition: opacity 0.5s var(--ease-out); } /* pas de fondu à l'ouverture */
-  html[data-page="home"] .header:not(.is-solid) .header__brand { opacity: 0; pointer-events: none; }
-
-  /* plus d'ardoise : l'en-tête et les sections laissent voir le fond */
-  .header::before { background: rgba(10, 11, 13, 0.5); }
-  .contact, .c-contact { background: transparent; }
-  /* le voile est porté par chaque vidéo d'univers : il apparaît et s'efface avec elle.
-     Sans vidéo, rien ne s'arrête au bas de la section et le fond continue sans coupure. */
-  .worlds__bg::after { content: none; }
-  .worlds__bg .media::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(110% 80% at 50% 50%, transparent 30%, rgba(10, 11, 13, 0.7) 100%); }
-
-  /* pas de « About us » sur téléphone (retiré aussi du DOM par media.js) */
-  .c-about { display: none; }
-}
-
 /* ═══════════ FILMS : CARROUSEL CIRCULAIRE (v4) ═══════════
    Version sans React du « Circular Carousel » de React Bits (David Haz, MIT + Commons Clause).
    Le script est dans anim/carousel.js ; il remplace la grille des films sur toutes les largeurs. */
@@ -676,21 +588,6 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
 /* menu ouvert : l'en-tête n'a plus son fond, il flotte sur le voile ; « Films » reste allumé, les autres liens s'effacent */
 html.has-films-menu .header::before { opacity: 0; }
 html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .header__tools { opacity: 0.4; transition: opacity 0.4s; }
-@media (max-width: 900px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse) {
-  /* le texte des liens de l'en-tête ne roule pas sur un écran tactile : un seul exemplaire */
-  .header__nav .link-roll { height: auto; overflow: visible; }
-  .header__nav .link-roll > span:last-child { display: none; }
-  .films-menu__stage { perspective: 1000px; perspective-origin: 20% 70%; }
-  .films-menu__slot { --w: 48vw; transform: translate3d(var(--x), var(--y), var(--z)) rotateY(-22deg); }
-  .films-menu__slot:nth-child(1) { --x: -17vw; --y: 18vh; }
-  .films-menu__slot:nth-child(2) { --x: 7vw; --y: -5vh; --z: -170px; }
-  .films-menu__slot:nth-child(3) { --x: 27vw; --y: -27vh; --z: -340px; }
-  .films-menu__slot:focus-within { transform: translate3d(var(--x), var(--y), var(--z)) rotateY(-22deg); }
-  .films-menu__desc { display: none; }
-  .films-menu__name { padding: 13px 13px 0; font-size: 21px; }
-  .films-menu__hint { right: auto; left: var(--gutter); }
-}
-
 /* ═══════════ BOUTON WHATSAPP : VERRE AU BORD ÉCLAIRÉ (v4) ═══════════ */
 /* version sans React du « Specular Button » de React Bits (anim/specular.js), réglage « Orbit » */
 .btn-wa.specular-button {

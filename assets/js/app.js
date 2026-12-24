@@ -96,12 +96,13 @@ const app = {
     const v = ns === "home" ? initHome(ctx) : ns === "category" ? initCategory(ctx) : initLegal(ctx);
     const offs = [magnetic(container), rollLinks(container), progress(container, lenis), specularButtons(container)];
     app.view = {
-      intro: v.intro,
+      intro: v.intro, ready: v.ready,
       activateWorld: (i) => ctx.activateWorld && ctx.activateWorld(i),
       destroy(opts) { offs.forEach((f) => f()); v.destroy(opts); },
     };
     ScrollTrigger.refresh();
     solidHeader();
+    metal();
     return app.view;
   },
 
@@ -131,9 +132,10 @@ const app = {
     if (phonePortrait.matches) {
       // téléphone tenu droit : pas d'ouverture animée ; la page se lève du noir dès que le haut du fond est prêt
       await firstTile();
+      metal();
       html.classList.add("is-loaded");
       app.view.intro && app.view.intro(true);
-      gsap.fromTo(document.body, { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.out", clearProps: "opacity" });
+      gsap.fromTo(document.body, { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out", clearProps: "opacity" });
       settle();
       return;
     }
@@ -154,10 +156,42 @@ function settle() {
   if (nav && nav.type === "reload" && y) jump(y); else scrollToHash(location.hash, true);
 }
 
+/**
+ * Téléphone : le métal brossé, un seul fond continu en panneaux posés bout à bout (16 px de recouvrement).
+ * L'accueil commence au premier (logo compris), les autres pages au deuxième. Après le sixième, l'image continue en miroir,
+ * puis en boucle. Chaque panneau ne se charge qu'à l'approche de l'écran.
+ */
+let fond = null;
+function metal() {
+  if (!phonePortrait.matches) return;
+  const wrap = document.querySelector('[data-barba="wrapper"]');
+  if (!fond) {
+    fond = document.createElement("div");
+    fond.className = "fond";
+    fond.setAttribute("aria-hidden", "true");
+    document.body.prepend(fond);
+    new ResizeObserver(metal).observe(wrap);
+  }
+  const tile = (innerWidth * 2560) / 1440, H = wrap.offsetHeight, start = html.dataset.page === "home" && innerHeight > innerWidth ? 0 : 1; // couché : le logo est dessiné en CSS
+  fond.style.height = `${H}px`;
+  const n = Math.ceil(H / tile);
+  if (fond.dataset.start !== String(start)) { fond.replaceChildren(); fond.dataset.start = start; }
+  while (fond.children.length > n) fond.lastChild.remove();
+  for (let i = fond.children.length; i < n; i++) {
+    const k = i + start, img = new Image();
+    img.alt = ""; img.decoding = "async"; img.width = 1440; img.height = 2576;
+    if (i) img.loading = "lazy";
+    img.src = `assets/brand/fond-mobile/fond-${k < 11 ? k + 1 : ((k - 11) % 10) + 2}.webp`;
+    img.style.zIndex = -i;
+    fond.append(img);
+  }
+  [...fond.children].forEach((img, i) => { img.style.top = `calc(var(--tile) * ${i})`; });
+}
+
 /** Attend le premier panneau du fond continu (au plus 2,5 s). */
 function firstTile() {
   const img = new Image();
-  img.src = "assets/brand/fond-mobile/fond-1.webp"; // le même fichier que dans style.css (fond continu)
+  img.src = `assets/brand/fond-mobile/fond-${html.dataset.page === "home" ? 1 : 2}.webp`;
   return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
 }
 // un téléphone garde la même mise en page dans les deux sens. Une tablette ou une fenêtre qui change de format
@@ -196,9 +230,17 @@ function scrollToHash(hash, immediate) {
   // une section épinglée (la liste des univers, glissée sous l'accueil) n'est en place qu'à la fin de son épinglage
   const pin = ScrollTrigger.getAll().find((st) => st.pin === el);
   if (pin) y = Math.max(y, pin.end);
-  if (lenis) lenis.scrollTo(y, { immediate, duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
-  else window.scrollTo({ top: y, behavior: immediate ? "auto" : "smooth" });
+  glide(y, immediate);
   return true;
+}
+
+/** Défilement doux vers `y`. L'aimantation des écrans du téléphone est suspendue pendant le trajet. */
+function glide(y, immediate) {
+  const snap = html.classList.contains("has-snap");
+  html.classList.remove("has-snap");
+  const end = () => { if (snap && html.dataset.page === "home") html.classList.add("has-snap"); };
+  if (lenis) lenis.scrollTo(y, { immediate, duration: phonePortrait.matches ? 1.1 : 1.8, easing: (t) => 1 - Math.pow(1 - t, 4), onComplete: end });
+  else { window.scrollTo({ top: y, behavior: "auto" }); end(); }
 }
 
 const samePage = (url) => url.pathname.replace(/index\.html$/, "") === location.pathname.replace(/index\.html$/, "");
@@ -214,8 +256,7 @@ window.addEventListener("click", (e) => {
     if (samePage(url)) {
       e.preventDefault();
       e.stopPropagation();
-      if (lenis) lenis.scrollTo(0, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
-      else window.scrollTo({ top: 0, behavior: "smooth" });
+      glide(0);
     }
     return;
   }

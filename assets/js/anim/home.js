@@ -6,11 +6,13 @@ import { marquees, splitChars, fitFont } from "./ui.js?v=29";
 import { reveals, rollWord } from "./reveal.js?v=29";
 import { createName } from "./name.js?v=29";
 import { phonePortrait, playOnly } from "../media.js?v=29";
+import { initHomePhone } from "./phone.js?v=29";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
 
 export function initHome(ctx) {
+  if (phonePortrait.matches) return initHomePhone(ctx);
   const { container: root, gl, reduced, canHover } = ctx;
   const offs = [];
   const splits = [];

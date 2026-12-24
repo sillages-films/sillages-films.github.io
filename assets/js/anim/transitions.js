@@ -4,7 +4,8 @@
  *  · continue — univers → univers suivant : la vidéo qui a envahi l'écran devient le hero de la page
  *  · bands    — trois volets, rappel du préloader (pages juridiques, accueil, repli)
  */
-import { cloneSlot } from "../media.js?v=29";
+import { cloneSlot, phonePortrait } from "../media.js?v=29";
+import { wakeTransition } from "./wake.js?v=29";
 import { fitFont, gutter } from "./ui.js?v=29";
 
 const gsap = window.gsap;
@@ -74,10 +75,12 @@ export function transitions(app) {
     window.scrollTo(0, 0);
   };
 
+  const phone = phonePortrait.matches;
   return [
+    wakeTransition(app, phone, toTop),
     {
       name: "world",
-      custom: ({ trigger }) => !reduced && trigger && trigger.dataset && trigger.dataset.transition === "world",
+      custom: ({ trigger }) => !phone && !reduced && trigger && trigger.dataset && trigger.dataset.transition === "world",
       async leave({ current, trigger }) {
         app.lenis && app.lenis.stop();
         const i = Number(trigger.dataset.index);
@@ -140,7 +143,7 @@ export function transitions(app) {
     },
     {
       name: "continue",
-      custom: ({ trigger }) => !reduced && trigger && trigger.dataset && trigger.dataset.transition === "dissolve",
+      custom: ({ trigger }) => !phone && !reduced && trigger && trigger.dataset && trigger.dataset.transition === "dissolve",
       async leave({ current, trigger }) {
         app.lenis && app.lenis.stop();
         const m = trigger.querySelector(".c-next__media .media");

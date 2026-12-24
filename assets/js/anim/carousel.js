@@ -404,8 +404,12 @@ export function createCarousel(root, films, onOpen) {
   // toucher une carte, de face ou de côté, ouvre son film
   const onClick = (e) => {
     if (state.suppressClick) { state.suppressClick = false; return; }
-    const card = e.target.closest?.("[data-cc-index]");
-    if (!card) return;
+    // entre deux cartes, au doigt : la plus proche (elles tournent, viser juste n'est pas toujours possible)
+    let card = e.target.closest?.("[data-cc-index]");
+    for (let d = 6; !card && d <= 42 && e.pointerType !== "mouse"; d += 6) {
+      for (const x of [e.clientX - d, e.clientX + d]) card = card || document.elementFromPoint(x, e.clientY)?.closest("[data-cc-index]");
+    }
+    if (!card || !root.contains(card)) return;
     const index = Number(card.dataset.ccIndex);
     if (index !== state.active) focusIndex(index);
     open(index);

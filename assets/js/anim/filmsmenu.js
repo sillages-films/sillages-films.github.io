@@ -5,6 +5,8 @@
  * s'avance et les autres s'effacent. Toucher un univers ouvre sa page.
  * Se ferme en touchant « Films » de nouveau, en touchant le voile, avec Échap ou en choisissant un univers.
  */
+import { phonePortrait } from "../media.js?v=29";
+import { t } from "../i18n.js?v=29";
 import { pushOverlay, popOverlay } from "./overlay.js?v=29";
 
 const gsap = window.gsap;
@@ -20,7 +22,7 @@ export function filmsMenu({ header, lenis, reduced }) {
   if (!toggle) return null;
 
   const poster = (id) => {
-    const h = SITE.media[id] && SITE.media[id].hero;
+    const h = phonePortrait.matches ? SITE.media.phone[id] : SITE.media[id] && SITE.media[id].hero;
     const src = h && typeof h === "object" ? h.poster : "";
     return src ? `${src}${SITE.version ? `?v=${SITE.version}` : ""}` : "";
   };
@@ -52,6 +54,14 @@ export function filmsMenu({ header, lenis, reduced }) {
   const thumbs = menu.querySelectorAll(".films-menu__thumb img");
   const hint = menu.querySelector(".films-menu__hint");
   let open = false, tl = null;
+  const phone = phonePortrait.matches;
+  // téléphone : pendant que le menu est ouvert, « Films » devient « Fermer »
+  const label = (key) => {
+    if (!phone) return;
+    toggle.dataset.i18n = key;
+    toggle.setAttribute("aria-label", t(key));
+    toggle.querySelectorAll("span").forEach((s) => { s.textContent = t(key); });
+  };
 
   const markCurrent = () => {
     const here = location.pathname.split("/").pop() || "index.html";
@@ -75,6 +85,10 @@ export function filmsMenu({ header, lenis, reduced }) {
     tl.fromTo(veil, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
     if (reduced) {
       tl.fromTo([...items, hint], { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.1);
+    } else if (phone) {
+      // trois bandes qui glissent le long du sillage, l'une d'un côté, la suivante de l'autre
+      const W = innerWidth, k = innerWidth > innerHeight ? 0 : 0.3535;
+      tl.fromTo(items, { x: (i) => (i % 2 ? W : -W), y: (i) => (i % 2 ? -W : W) * k }, { x: 0, y: 0, duration: 0.8, ease: "expo.out", stagger: 0.05 }, 0);
     } else {
       // les tirages arrivent du fond, le plus proche d'abord
       tl.fromTo(items, { opacity: 0, z: -620, x: 140, y: -40 },
@@ -86,6 +100,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     if (byKeyboard) items[0].focus({ preventScroll: true });
     document.addEventListener("keydown", onKey);
     pushOverlay(() => hide());
+    label("menu.close");
   }
 
   /** Referme le menu ; résolu dès que l'on peut naviguer. */
@@ -93,6 +108,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     if (!open) return Promise.resolve();
     open = false;
     const ready = popOverlay();
+    label("nav.work");
     document.documentElement.classList.remove("has-films-menu");
     toggle.setAttribute("aria-expanded", "false");
     document.removeEventListener("keydown", onKey);
@@ -100,6 +116,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     tl && tl.kill();
     tl = gsap.timeline({ onComplete: () => { menu.hidden = true; gsap.set([...items, hint, veil], { clearProps: "all" }); } });
     if (reduced) tl.to([...items, hint], { opacity: 0, duration: 0.2 }, 0);
+    else if (phone) tl.to(items, { x: (i) => (i % 2 ? -innerWidth : innerWidth), y: (i) => (i % 2 ? 1 : -1) * (innerWidth > innerHeight ? 0 : innerWidth * 0.3535), duration: 0.42, ease: "power3.in" }, 0);
     else tl.to(items, { opacity: 0, z: -320, x: 60, duration: 0.4, ease: "power3.in", stagger: { each: 0.04, from: "end" } }, 0)
       .to(hint, { opacity: 0, duration: 0.2 }, 0);
     tl.to(veil, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 0.12);

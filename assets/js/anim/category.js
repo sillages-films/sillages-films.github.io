@@ -4,7 +4,9 @@
  */
 import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=29";
 import { reveals } from "./reveal.js?v=29";
-import { playSlot, filmReel } from "../media.js?v=29";
+import { playSlot, filmReel, phonePortrait } from "../media.js?v=29";
+import { openingPhone, nextPhone } from "./phone.js?v=29";
+import { createScrollScene } from "./scrollscene.js?v=29";
 import { createCarousel } from "./carousel.js?v=29";
 
 const gsap = window.gsap;
@@ -46,17 +48,29 @@ export function initCategory(ctx) {
     hero.style.setProperty("--hero-fs", `${fitFont([word.textContent], avail, innerWidth * 0.21)}px`);
     if (nextWord) nextWord.style.setProperty("--next-fs", `${fitFont([nextWord.textContent], avail, innerWidth * 0.16)}px`);
   };
-  fit();
-  window.addEventListener("resize", fit);
-  offs.push(() => window.removeEventListener("resize", fit));
+  const phone = phonePortrait.matches;
+  let opening = null, scene = null;
+  if (phone) {
+    opening = openingPhone(hero);
+    offs.push(opening.destroy);
+    const cfg = hero.classList.contains("is-scene") && window.SITE.scenes[hmedia.dataset.kind];
+    if (cfg) { scene = createScrollScene(hero, cfg, ctx); offs.push(scene.destroy); }
+    offs.push(nextPhone(root.querySelector(".c-next")));
+  } else {
+    fit();
+    window.addEventListener("resize", fit);
+    offs.push(() => window.removeEventListener("resize", fit));
+  }
 
   const g = gsap.context(() => {
     /* ─── HERO : le titre blanc sur le film ; au scroll il monte et s'efface, le film reste ─── */
+    if (!phone) {
     const ht = gsap.timeline({ defaults: { ease: "none" } });
     ht.fromTo(mask, { yPercent: 0, opacity: 1 }, { yPercent: -18, opacity: 0, duration: 0.6, ease: "power1.in", immediateRender: false }, 0)
       .fromTo(hmedia, { scale: 1 }, { scale: 1.08, duration: 1 }, 0)
       .to(meta, { opacity: 0, y: 20, duration: 0.2 }, 0);
     ST.create({ trigger: hero, start: "top top", end: "+=130%", pin: true, scrub: 1, animation: ht });
+    }
 
     /* ─── ABOUT ─── */
     const text = root.querySelector(".c-about__text"); // absent sur téléphone tenu droit
@@ -132,6 +146,7 @@ export function initCategory(ctx) {
     });
 
     /* ─── UNIVERS SUIVANT ─── */
+    if (!phone) {
     const next = root.querySelector(".c-next");
     const nword = next.querySelector(".c-next__word");
     const nmedia = next.querySelector(".c-next__media");
@@ -141,11 +156,13 @@ export function initCategory(ctx) {
     ST.create({
       trigger: next, start: "top top", end: "bottom bottom", scrub: 0.6, animation: nt, // l'univers suivant ne s'ouvre qu'au toucher
     });
+    }
 
     reveals(root, splits);
   }, root);
 
   function intro() {
+    if (phone) { opening.show(); return gsap.timeline(); }
     const tl = gsap.timeline();
     if (via !== "world") {
       const s = splitChars(word);
@@ -163,7 +180,7 @@ export function initCategory(ctx) {
     g.revert();
   }
 
-  return { intro, destroy };
+  return { intro, destroy, ready: scene && scene.ready };
 }
 
 /**
