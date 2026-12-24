@@ -4,7 +4,7 @@
  * soit un bloc étiqueté dessiné dans un <canvas> (motif monochrome propre à l'univers).
  * Les blocs "vidéo" sont animés (timecode, mouvement lent) pour servir de textures vivantes.
  */
-import { t } from "./i18n.js?v=32";
+import { t } from "./i18n.js?v=33";
 
 const SITE = window.SITE;
 const animated = new Set();

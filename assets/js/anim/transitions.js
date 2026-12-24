@@ -4,9 +4,9 @@
  *  · continue — univers → univers suivant : la vidéo qui a envahi l'écran devient le hero de la page
  *  · bands    — trois volets, rappel du préloader (pages juridiques, accueil, repli)
  */
-import { cloneSlot, phonePortrait } from "../media.js?v=32";
-import { wakeTransition } from "./wake.js?v=32";
-import { fitFont, gutter } from "./ui.js?v=32";
+import { cloneSlot, phonePortrait } from "../media.js?v=33";
+import { wakeTransition } from "./wake.js?v=33";
+import { fitFont, gutter } from "./ui.js?v=33";
 
 const gsap = window.gsap;
 
