@@ -7,6 +7,7 @@ node tests/parcours.mjs
 ```
 
 Rien à installer : Node 22 ou plus, et Chrome. `--seul 3` lance un seul parcours, `--dossier ../v3` teste un autre dossier.
+`node tests/lecture.mjs bandes` (ou `menu`, `suivant`) vérifie que la vidéo d’ouverture de Yacht et d’Automobile joue après chaque passage.
 
 | Axe | Règle |
 |---|---|

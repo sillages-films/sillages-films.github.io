@@ -4,7 +4,7 @@
  *    puis le showreel, qui s'ouvre par le milieu (wake.js).
  *  · Un seul film joue à la fois.
  */
-import { playOnly, reducedMotion, versioned } from "../media.js?v=29";
+import { playOnly, playSlot, reducedMotion, versioned } from "../media.js?v=29";
 import { fitFont } from "./ui.js?v=29";
 import { reveals } from "./reveal.js?v=29";
 import { openIn } from "./wake.js?v=29";
@@ -176,7 +176,11 @@ export function openingPhone(hero) {
   fit();
   window.addEventListener("resize", fit);
   return {
-    show: () => hero.classList.add("is-on"),
+    show: () => {
+      hero.classList.add("is-on");
+      const m = hero.querySelector(".media");
+      if (!reducedMotion.matches) playSlot(m && m._slot, true); // le film part avec la page, sans attendre d'être repéré à l'écran
+    },
     destroy: () => { window.removeEventListener("resize", fit); hero.classList.remove("is-on"); word.textContent = txt; },
   };
 }

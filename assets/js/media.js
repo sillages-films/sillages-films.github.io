@@ -325,7 +325,8 @@ function videoObserver() {
       if (s.wait || reducedMotion.matches) return;
       // les boucles de fond ne jouent que lorsqu'elles sont visibles ; les films attendent le survol
       if (s.role === "film" && !s.autoInView) return;
-      if (e.isIntersecting) v.play().catch(() => {});
+      // l'adresse d'abord, la lecture ensuite : la poser après play() annulerait la lecture pour de bon
+      if (e.isIntersecting) playSlot(s, true);
       else v.pause();
     });
   }, { rootMargin: "15% 0px" });
