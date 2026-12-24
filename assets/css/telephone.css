@@ -81,7 +81,7 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .hero { height: var(--full); }
 .hero__mark { position: absolute; }
 .hero { z-index: 1; }
-.worlds { z-index: 2; margin-top: calc(var(--full) * -1); height: calc(var(--full) * 5); min-height: 0; padding: 0; display: block; }
+.worlds { z-index: 2; margin-top: 0; height: calc(var(--full) * 4); min-height: 0; padding: 0; display: block; }
 .worlds__head, .worlds__bg, .reel { display: none; }
 .worlds__list { position: sticky; top: 0; height: var(--full); overflow: hidden; pointer-events: none; }
 .worlds__list .layer { visibility: hidden; }

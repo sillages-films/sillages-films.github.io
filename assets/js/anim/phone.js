@@ -7,7 +7,7 @@
 import { playOnly, reducedMotion } from "../media.js?v=29";
 import { fitFont } from "./ui.js?v=29";
 import { reveals } from "./reveal.js?v=29";
-import { openIn, recede } from "./wake.js?v=29";
+import { openIn } from "./wake.js?v=29";
 
 const gsap = window.gsap;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -48,19 +48,18 @@ export function initHomePhone(ctx) {
   };
 
   const draw = () => {
-    const y = clamp((scrollY - worlds.offsetTop) / unit, 0, layers.length + 1);
+    // 0 : le haut de l'accueil ; 1 : Yacht plein écran ; 2 : Automobile…
+    const y = clamp((scrollY - worlds.offsetTop) / unit + 1, 0, layers.length + 1);
     if (Math.abs(y - last) < 0.0005) return;
     last = y;
     layers.forEach((l, i) => {
       const raw = clamp(y - i);
       // un petit palier au début et à la fin : l'image se pose avant que la suivante n'arrive
-      const p = still ? (raw >= 0.5 ? 1 : 0) : clamp((raw - 0.04) / 0.88);
+      // de l'accueil à Yacht, rien ne s'ouvre : la page descend simplement
+      const p = i === 0 ? 1 : still ? (raw >= 0.5 ? 1 : 0) : clamp((raw - 0.04) / 0.88);
       const covered = y >= i + 2;
       l.style.visibility = p <= 0 || covered ? "hidden" : "visible";
-      if (p > 0 && !covered) {
-        if (p < 1) openIn(l, p, W, unit);
-        else { openIn(l, 1); recede(l, still ? 0 : clamp((y - i - 1.04) / 0.88), unit); }
-      }
+      if (p > 0 && !covered) openIn(l, p, unit);
       l.style.setProperty("--p", p.toFixed(3));
       if (y > i - 0.9 && slots[i]) slots[i].load(y > i - 0.6); // l'image fixe d'abord, puis le film
     });
@@ -93,9 +92,9 @@ export function initHomePhone(ctx) {
     if (Math.abs(scrollY - from) > 2) { way = scrollY > from ? 1 : -1; from = scrollY; }
     if (held || still) return;
     rest = setTimeout(() => {
-      const y = (scrollY - worlds.offsetTop) / unit, to = way > 0 ? Math.ceil(y - 0.15) : Math.floor(y + 0.15);
+      const y = (scrollY - worlds.offsetTop) / unit + 1, to = way > 0 ? Math.ceil(y - 0.15) : Math.floor(y + 0.15);
       if (!document.documentElement.classList.contains("has-snap") || y < 0 || y > layers.length || Math.abs(y - to) < 0.01) return;
-      window.scrollTo({ top: worlds.offsetTop + to * unit, behavior: "smooth" });
+      window.scrollTo({ top: worlds.offsetTop + (to - 1) * unit, behavior: "smooth" });
     }, 160);
   };
   const hold = (e) => { held = e.touches.length > 0; settle(); };
@@ -134,9 +133,9 @@ export function nextPhone(next) {
   const word = next.querySelector(".c-next__word");
   const slot = layer.querySelector(".media")._slot;
   const txt = letters(word);
-  let W = 1, H = 1, on = false;
+  let H = 1, on = false;
   const fit = () => {
-    W = layer.offsetWidth; H = layer.offsetHeight;
+    H = layer.offsetHeight;
     next.style.setProperty("--next-fs", `${fitFont([txt], room(next.querySelector(".c-next__sticky")), Math.min(innerWidth * 0.2, innerHeight * 0.2))}px`);
   };
   const draw = () => {
@@ -144,7 +143,7 @@ export function nextPhone(next) {
     if (top > innerHeight * 2 || top < -H * 2) return;
     slot.load(top < innerHeight * 1.2);
     const p = reducedMotion.matches ? 1 : clamp((innerHeight * 0.95 - top) / (H * 0.8));
-    openIn(layer, p, W, H);
+    openIn(layer, p, H);
     const now = p > 0.6;
     if (now !== on) { on = now; layer.classList.toggle("is-on", on); playOnly([slot], on ? 0 : -1); }
   };

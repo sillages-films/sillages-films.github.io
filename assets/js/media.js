@@ -468,7 +468,7 @@ function phonePages(root) {
     for (let i = 0; i <= items.length + 1; i++) {
       const s = document.createElement("i");
       s.className = "worlds__snap";
-      s.style.top = `calc(var(--full) * ${i})`;
+      s.style.top = `calc(var(--full) * ${i - 1})`; // le premier : l'accueil, au-dessus
       worlds.append(s);
     }
     worlds.querySelector(".worlds__bg")?.remove();
