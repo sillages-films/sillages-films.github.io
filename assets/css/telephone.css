@@ -41,18 +41,24 @@ html:not(.is-loaded) body { opacity: 0; animation: fond-secours 0.6s ease-out 4s
   -webkit-backdrop-filter: none; backdrop-filter: none; transition: opacity 0.5s var(--ease-out);
 }
 /* sur le métal de l'accueil : rien que les mots ; le monogramme est déjà gravé au centre */
-html[data-page="home"]:not(.has-films-menu) .header:not(.is-solid)::before { opacity: 0; }
+html[data-page="home"]:not(.has-films-menu) .header:not(.is-solid)::before { opacity: 0.6; } /* juste assez pour lire « Films » sur le reflet clair */
+html[data-page="home"] .header:not(.is-solid) .header__nav { color: #fff; }
+html[data-page="home"] .header:not(.is-solid) .toggle button[aria-pressed="false"] { color: #bcc4ca; }
 .header__brand { width: 48px; height: 48px; display: grid; place-items: center; transition: opacity 0.45s var(--ease-out), visibility 0.45s; }
 .header__brand .mono { height: 40px; }
-html[data-page="home"]:not(.has-films-menu) .header:not(.is-solid) .header__brand { opacity: 0; visibility: hidden; }
-.header__nav { flex: 1; justify-content: flex-end; gap: 0; font-size: 12px; letter-spacing: 0.14em; }
+html[data-page="home"] .header:not(.is-solid) .header__brand { opacity: 0; visibility: hidden; }
+/* sans logo, les mots sont au centre ; quand il apparaît, ils glissent à droite pour lui répondre (--mid : app.js) */
+html[data-page="home"] .header:not(.is-solid) :is(.header__nav, .header__tools) { transform: translate3d(var(--mid, 0px), 0, 0); }
+html.is-loaded .header :is(.header__nav, .header__tools) { transition: transform 0.7s var(--ease-out), opacity 0.4s; }
+@media (prefers-reduced-motion: reduce) { html.is-loaded .header :is(.header__nav, .header__tools) { transition: none; } }
+.header__nav { flex: 1; justify-content: flex-end; gap: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; }
 .header__nav a { height: 48px; padding: 0 12px; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .header__nav a[data-i18n="nav.home"] { display: none; } /* le monogramme ramène à l'accueil */
 .link-roll > span, .link-roll:hover > span, a:hover .link-roll > span, .link-roll:focus-visible > span { transform: none !important; transition: none !important; }
 .header__tools { gap: 0; font-size: 12px; letter-spacing: 0.08em; }
 .toggle { gap: 0; }
 .toggle span { display: none; }
-.toggle button { min-width: 44px; height: 48px; padding: 0; opacity: 1; color: #a3acb4; -webkit-tap-highlight-color: transparent; }
+.toggle button { min-width: 46px; height: 48px; padding: 0; opacity: 1; color: #a3acb4; -webkit-tap-highlight-color: transparent; }
 .toggle button:last-child { margin-left: -6px; }
 .toggle button[aria-pressed="true"] { color: var(--fg); font-weight: 500; }
 /* au toucher : le mot visé reste en pleine lumière, les autres s'effacent, puis tout revient en douceur (app.js) ;
