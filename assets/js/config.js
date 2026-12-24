@@ -128,6 +128,8 @@ window.SITE = {
     },
     // boucle muette au scroll ; `full` s'ouvre avec le son au clic
     showreel: { src: "media/yacht/hero.mp4", full: "media/yacht/show.mp4", poster: "media/yacht/show.jpg", ratio: "47:20" },
+    // ordinateur : les trois films de l'accueil réunis dans un seul fichier (trois colonnes de 640 px : yacht, auto, aviation)
+    trio: { src: "media/leger/accueil-ordi.mp4", poster: "media/leger/accueil-ordi.jpg" },
     // téléphone : à l'accueil, un seul film (montage des trois) à la place du triptyque ;
     // `chapters` = le moment où commence chaque univers (en s), dans l'ordre yacht, auto, aviation
     phone: { landing: { src: "media/landing-phone.mp4", poster: "media/landing-phone.jpg", ratio: "9:16", chapters: [0, 5.7, 13.07] } },

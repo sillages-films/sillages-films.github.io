@@ -291,6 +291,27 @@ function normalize(entry) {
   return entry.src ? entry : null;
 }
 
+export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** Télécharge un film un écran avant qu'il n'arrive. */
+let near;
+function nearObserver() {
+  near ||= new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting || !e.target._slot) return;
+    e.target._slot.load();
+    near.unobserve(e.target);
+  }), { rootMargin: "100% 0px" });
+  return near;
+}
+
+/** Parmi des films superposés, un seul joue : le `i`e (aucun si i < 0). */
+export function playOnly(slots, i) {
+  slots.forEach((s, j) => {
+    if (!s || !s.node || s.node.tagName !== "VIDEO") return;
+    if (j === i) { s.load(); if (!reducedMotion.matches) s.node.play().catch(() => {}); } else s.node.pause();
+  });
+}
+
 let vio;
 function videoObserver() {
   if (vio) return vio;
@@ -300,6 +321,7 @@ function videoObserver() {
       if (!v || v.tagName !== "VIDEO") return;
       const s = e.target._slot;
       s.inView = e.isIntersecting;
+      if (s.wait || reducedMotion.matches) return;
       // les boucles de fond ne jouent que lorsqu'elles sont visibles ; les films attendent le survol
       if (s.role === "film" && !s.autoInView) return;
       if (e.isIntersecting) v.play().catch(() => {});
@@ -353,6 +375,47 @@ function phoneHero(root) {
 }
 
 /**
+ * Ordinateur : les trois panneaux de l'accueil sont trois découpes d'un seul film (`media.trio`), peintes dans des canvas.
+ * Avec plusieurs films visibles en même temps, Chrome ralentit toute la page à 30 images par seconde.
+ */
+function trioHero(root) {
+  const tri = root.querySelector(".hero__tri");
+  const entry = normalize(resolvePath("trio"));
+  const medias = tri ? [...tri.querySelectorAll(".hero__panel .media")] : [];
+  if (medias.length !== 3 || !entry || tri._trio) return;
+  const v = document.createElement("video");
+  v.className = "hero__source";
+  v.muted = v.loop = v.playsInline = true;
+  ["muted", "loop", "playsinline"].forEach((a) => v.setAttribute(a, ""));
+  v.setAttribute("aria-hidden", "true");
+  v.preload = "auto";
+  const ctxs = medias.map((m) => {
+    m.removeAttribute("data-media");
+    m.classList.add("is-real");
+    const c = document.createElement("canvas");
+    c.width = 640; c.height = 1080;
+    m.replaceChildren(c);
+    return c.getContext("2d", { alpha: false });
+  });
+  const paint = (src, w, h) => ctxs.forEach((ctx, i) => ctx.drawImage(src, (i * w) / 3, 0, w / 3, h, 0, 0, 640, 1080));
+  const poster = new Image();
+  poster.onload = () => { if (v.readyState < 2) paint(poster, poster.naturalWidth, poster.naturalHeight); };
+  poster.src = versioned(entry.poster);
+  let alive = true;
+  const frame = () => {
+    if (!alive) return;
+    if (v.readyState >= 2) paint(v, v.videoWidth, v.videoHeight);
+    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(frame) : setTimeout(frame, 33);
+  };
+  if (!reducedMotion.matches) v.src = versioned(entry.src);
+  tri.append(v);
+  frame();
+  const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting && !reducedMotion.matches) v.play().catch(() => {}); else v.pause(); });
+  watch.observe(tri);
+  tri._trio = () => { alive = false; watch.disconnect(); v.pause(); v.removeAttribute("src"); v.load(); };
+}
+
+/**
  * Lecture automatique refusée (iPhone en mode économie d'énergie…) : les films restent sur leur image fixe,
  * et repartent au premier toucher.
  */
@@ -363,7 +426,7 @@ function unlockOnTouch() {
   const go = () => {
     document.querySelectorAll(".media video").forEach((v) => {
       const s = v.parentElement && v.parentElement._slot;
-      if (s && s.inView && (s.role !== "film" || s.autoInView) && v.paused) v.play().catch(() => {});
+      if (s && s.inView && !s.wait && (s.role !== "film" || s.autoInView) && v.paused) v.play().catch(() => {});
     });
   };
   ["touchend", "click"].forEach((t) => document.addEventListener(t, go, { passive: true }));
@@ -379,6 +442,7 @@ export function buildMedia(root = document) {
   buildGalleries(root);
   dropMissingPortraits(root);
   phoneHero(root);
+  trioHero(root);
   unlockOnTouch();
   const slots = [];
   const touch = !matchMedia("(hover: hover)").matches;
@@ -396,9 +460,7 @@ export function buildMedia(root = document) {
       if (isVideo) {
         node.muted = true; node.loop = true; node.playsInline = true;
         node.setAttribute("muted", ""); node.setAttribute("playsinline", ""); node.setAttribute("loop", "");
-        node.preload = role === "film" ? "none" : "auto";
-        if (entry.poster) node.poster = versioned(entry.poster);
-        node.src = versioned(entry.src);
+        node.preload = "none";
       } else {
         node.alt = el.dataset.alt || el.dataset.label || "";
         node.decoding = "async";
@@ -409,10 +471,18 @@ export function buildMedia(root = document) {
       el.classList.add("is-real");
       slot = {
         el, node, source: node, kind: el.dataset.kind, type: isVideo ? "video" : "photo", real: true, version: 0,
-        ratio, role, full: entry.full || entry.src, poster: entry.poster || null, autoInView: role === "film" && touch,
+        ratio, role, full: entry.full || entry.src, poster: entry.poster ? versioned(entry.poster) : null, autoInView: role === "film" && touch,
       };
       if (isVideo) {
-        el._slot = slot; videoObserver().observe(el);
+        // le film ne se télécharge qu'à l'approche de l'écran ; `data-wait` : seulement quand on l'appelle (loadSlot)
+        slot.wait = el.hasAttribute("data-wait");
+        slot.load = (withFilm = true) => {
+          if (entry.poster && !node.poster) node.poster = versioned(entry.poster);
+          if (withFilm && !node.src && !reducedMotion.matches) { node.preload = "auto"; node.src = versioned(entry.src); }
+        };
+        el._slot = slot;
+        if (!slot.wait) nearObserver().observe(el);
+        videoObserver().observe(el);
         if (el._sync) ["timeupdate", "seeked"].forEach((t) => node.addEventListener(t, el._sync));
       }
     } else {
@@ -451,12 +521,14 @@ export function buildMedia(root = document) {
 }
 
 export function releaseMedia(root) {
+  root.querySelectorAll(".hero__tri").forEach((t) => { if (t._trio) { t._trio(); t._trio = null; } });
   root.querySelectorAll(".media[data-media]").forEach((el) => {
     const s = el._slot;
     if (!s) return;
     animated.delete(s); all.delete(s);
     if (s.node && s.node.tagName === "VIDEO") {
       vio && vio.unobserve(el);
+      near && near.unobserve(el);
       s.node.pause(); s.node.removeAttribute("src"); s.node.load();
     }
     el._slot = null;
@@ -467,7 +539,7 @@ export function releaseMedia(root) {
 export function playSlot(slot, on) {
   const v = slot && slot.node;
   if (!v || v.tagName !== "VIDEO") return;
-  if (on) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause();
+  if (on) { slot.load && slot.load(); v.play().catch(() => {}); } else v.pause();
 }
 
 /** Redessine les blocs vidéo visibles à ~24 i/s. */
@@ -499,6 +571,7 @@ export function initMediaObserver() {
 export function cloneSlot(slot, target, { sound = false } = {}) {
   target.innerHTML = "";
   target.dataset.media = slot.el.dataset.media;
+  if (slot.load) slot.load();
   if (slot.real) {
     let n;
     if (slot.type === "video") {

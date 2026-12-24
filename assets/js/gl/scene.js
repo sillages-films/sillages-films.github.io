@@ -235,7 +235,20 @@ export class GL {
     mesh.renderOrder = 2;
     mesh.frustumCulled = false;
     this.scene.add(mesh);
-    this.liquid = { el, mesh, u: material.uniforms, texs, slots, current: -1, full: false };
+    // tant qu'un film n'a pas d'image, son image fixe tient sa place
+    const stills = slots.map((s) => {
+      if (!s.poster) return null;
+      const img = new Image(); img.src = s.poster;
+      const p = { source: img, tex: this.texture({ source: img }) };
+      this._retain(p.tex);
+      return p;
+    });
+    const live = slots.map((s, i) => {
+      const f = () => { const L = this.liquid; if (L && L.current === i) { L.u.uB.value = texs[i]; L.u.uImgB.value = this.imgSize(s); } };
+      s.source.addEventListener("loadeddata", f);
+      return () => s.source.removeEventListener("loadeddata", f);
+    });
+    this.liquid = { el, mesh, u: material.uniforms, texs, slots, stills, live, current: -1, full: false };
     return this.liquid;
   }
 
@@ -244,15 +257,18 @@ export class GL {
     const L = this.liquid;
     if (!L || i === L.current) return;
     const g = window.gsap;
+    const s = L.slots[i];
+    const wait = s && s.source.tagName === "VIDEO" && s.source.readyState < 2 && L.stills[i];
+    const tex = wait ? wait.tex : L.texs[i], img = s && this.imgSize(wait || s);
     if (i < 0) {
       g.to(L.u.uShow, { value: 0, duration: 1.1, ease: "power3.out", overwrite: true });
     } else if (L.u.uShow.value < 0.05 || L.current < 0) {
-      L.u.uB.value = L.texs[i]; L.u.uImgB.value = this.imgSize(L.slots[i]);
+      L.u.uB.value = tex; L.u.uImgB.value = img;
       L.u.uMix.value = 1;
       g.to(L.u.uShow, { value: 1, duration: 1.4, ease: "expo.out", overwrite: true });
     } else {
       L.u.uA.value = L.u.uB.value; L.u.uImgA.value = L.u.uImgB.value;
-      L.u.uB.value = L.texs[i]; L.u.uImgB.value = this.imgSize(L.slots[i]);
+      L.u.uB.value = tex; L.u.uImgB.value = img;
       L.u.uMix.value = 0;
       g.to(L.u.uMix, { value: 1, duration: 1.3, ease: "expo.out", overwrite: true });
       g.to(L.u.uShow, { value: 1, duration: 1, ease: "expo.out", overwrite: true });
@@ -265,6 +281,8 @@ export class GL {
     this.scene.remove(this.liquid.mesh);
     this.liquid.mesh.material.dispose();
     this.liquid.texs.forEach((t) => this._release(t));
+    this.liquid.stills.forEach((p) => p && this._release(p.tex));
+    this.liquid.live.forEach((off) => off());
     this.liquid = null;
   }
 

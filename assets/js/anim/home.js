@@ -5,7 +5,7 @@
 import { marquees, splitChars, fitFont } from "./ui.js?v=29";
 import { reveals, rollWord } from "./reveal.js?v=29";
 import { createName } from "./name.js?v=29";
-import { phonePortrait } from "../media.js?v=29";
+import { phonePortrait, playOnly } from "../media.js?v=29";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
@@ -120,6 +120,7 @@ export function initHome(ctx) {
     const activate = (i) => {
       items.forEach((a, j) => a.classList.toggle("is-active", j === i));
       list.classList.toggle("has-active", i >= 0);
+      playOnly(bgMedia.map((m) => m._slot), i);
       if (gl) gl.liquidTo(i);
       else bgMedia.forEach((m, j) => gsap.to(m, { opacity: j === i ? 1 : 0, scale: j === i ? 1 : 1.04, duration: 1.2, ease: "expo.out", overwrite: true }));
     };

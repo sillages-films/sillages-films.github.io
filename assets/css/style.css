@@ -197,6 +197,7 @@ html.gl-on .media[data-gl] { background: transparent; }
 .hero__tri { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; will-change: transform; }
 .hero__panel { position: relative; overflow: hidden; background: var(--bande); }
 .hero__panel .media { position: absolute; inset: 0; }
+.hero__source { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .hero__label {
   position: absolute; left: 24px; bottom: 26px; z-index: 2;
   display: flex; gap: 12px; color: rgba(255,255,255,0.75);
