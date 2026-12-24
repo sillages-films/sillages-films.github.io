@@ -655,7 +655,10 @@ export function cloneSlot(slot, target, { sound = false } = {}) {
       n.src = sound ? slot.full : slot.node.currentSrc || slot.node.src;
       if (!sound && slot.node.currentTime) n.currentTime = slot.node.currentTime;
       // lecture avec le son refusée par le navigateur : le film part sans le son, le premier toucher le rend
-      n.play().catch(() => { if (sound) { n.muted = true; n.play().catch(() => {}); } });
+      n.play().catch((e) => {
+        // seulement si le navigateur refuse le son ; une pause demandée pendant le démarrage reste une pause
+        if (sound && e.name === "NotAllowedError") { n.muted = true; n.play().catch(() => {}); }
+      });
       if (sound) n.addEventListener("click", () => {
         if (n.muted) { n.muted = false; if (n.paused) n.play().catch(() => {}); }
         else if (n.paused) n.play().catch(() => {});

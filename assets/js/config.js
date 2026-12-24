@@ -134,6 +134,8 @@ window.SITE = {
     // `chapters` = le moment où commence chaque univers (en s), dans l'ordre yacht, auto, aviation
     // `yacht`, `auto`, `aviation`, `reel` : les écrans de l'accueil ; `yachtOpen`, `autoOpen` : l'ouverture des pages univers
     phone: {
+      // les trois bandes du menu Films : des cadrages larges où l'on voit le sujet en entier
+      menu: { yacht: "media/leger/menu-yacht.jpg", auto: "media/leger/menu-auto.jpg", aviation: "media/leger/menu-aviation.jpg" },
       yacht: { src: "media/leger/yacht-accueil.mp4", poster: "media/leger/yacht-accueil.jpg", ratio: "9:16" },
       auto: { src: "media/leger/auto-accueil.mp4", poster: "media/leger/auto-accueil.jpg", ratio: "9:16" },
       aviation: { src: "media/leger/aviation-accueil.mp4", poster: "media/leger/aviation-accueil.jpg", ratio: "9:16" },

@@ -1,15 +1,16 @@
 /* ════════════════════════════════════════════════════════════
    SILLAGES : le téléphone (version 5)
    Chargé seulement sur téléphone (voir l'attribut media dans les pages). Passe après style.css.
-   Tout se joue au pouce : barre en bas, écrans entiers à toucher, aucune cible de moins de 48 px.
+   Barre en haut, titres en bas, écrans entiers à toucher, aucune cible de moins de 48 px.
    ════════════════════════════════════════════════════════════ */
 :root {
   --bar-h: 60px;
   --bar-gap: calc(10px + env(safe-area-inset-bottom, 0px));
-  --under: calc(var(--bar-h) + var(--bar-gap));      /* ce que la barre occupe en bas de l'écran */
+  --bar-top: calc(10px + env(safe-area-inset-top, 0px));
+  --over: calc(var(--bar-h) + var(--bar-top));        /* ce que la barre occupe en haut de l'écran */
   --full: 100vh;                                      /* l'écran, barres du navigateur repliées */
   --sill: 100vh;                                      /* l'écran, barres du navigateur visibles */
-  --foot: calc(var(--full) - var(--sill) + var(--under) + 22px); /* bas des textes : toujours au-dessus de la barre */
+  --foot: calc(var(--full) - var(--sill) + env(safe-area-inset-bottom, 0px) + 26px); /* bas des textes */
   --night: 14, 17, 20;
   --header-h: 0px;
   --tile: 177.7778vw;
@@ -29,7 +30,7 @@ html:not(.is-loaded) body { opacity: 0; animation: fond-secours 0.6s ease-out 4s
 
 /* ─── La barre ─── */
 .header {
-  top: auto; bottom: var(--bar-gap); left: 10px; right: 10px;
+  top: var(--bar-top); left: 10px; right: 10px;
   width: auto; max-width: 460px; margin: 0 auto; height: var(--bar-h);
   padding: 0 6px; display: flex; align-items: center; gap: 4px;
 }
@@ -41,6 +42,10 @@ html:not(.is-loaded) body { opacity: 0; animation: fond-secours 0.6s ease-out 4s
 .header__nav a[data-i18n="nav.home"] { display: none; } /* le monogramme ramène à l'accueil */
 .header__nav a[data-i18n="nav.contact"] { background: var(--fg); color: #14181c; font-weight: 500; }
 .header__nav a:active, .header__brand:active, .toggle button:active { opacity: 0.6; }
+/* rien ne bouge sous le doigt ou la souris ; au clavier, un fond clair signale l'élément */
+.link-roll > span, .link-roll:hover > span, a:hover .link-roll > span, .link-roll:focus-visible > span { transform: none !important; transition: none !important; }
+.header a:focus-visible, .header button:focus-visible { outline: none; background: rgba(232, 231, 227, 0.16); border-radius: 10px; }
+.header__nav a[data-i18n="nav.contact"]:focus-visible { background: #fff; }
 .header__tools { gap: 0; font-size: 12px; letter-spacing: 0.08em; }
 .toggle { gap: 0; }
 .toggle span { display: none; }
@@ -113,7 +118,7 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .scene__note.is-on { clip-path: inset(-10% 0 -10% 0); transform: none; }
 
 /* ─── Films, photos, contact ─── */
-.c-work { padding: 72px var(--gutter) 40px; }
+.c-work { padding: calc(var(--over) + 34px) var(--gutter) 40px; }
 .c-work__head { margin-bottom: 20px; }
 .c-work__head .overline, .c-contact .overline, .contact .overline { display: none; }
 .c-work__title { margin: 0; font-size: clamp(34px, 10.5vw, 48px); }
@@ -121,7 +126,7 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .stills { margin-top: 64px; --sg: 6px; margin-inline: calc(var(--gutter) * -1); }
 .stills__head { padding: 0 var(--gutter); margin-bottom: 18px; }
 .stills__head .overline { font-size: 13px; letter-spacing: 0.14em; color: var(--fg); }
-.contact, .c-contact { overflow-x: clip; background: none; padding: 88px var(--gutter) 96px; gap: 26px; align-items: stretch; text-align: left; }
+.contact, .c-contact { overflow-x: clip; background: none; padding: calc(var(--over) + 34px) var(--gutter) 96px; gap: 26px; align-items: stretch; text-align: left; }
 .contact__body { max-width: none; margin: 0; align-items: stretch; text-align: left; gap: 26px; }
 .contact__title, .c-contact__title { font-size: clamp(30px, 9vw, 42px); line-height: 1.12; text-wrap: balance; }
 .btn-wa.specular-button { min-height: 64px; padding: 18px 20px; font-size: 13px; margin-top: 0; }
@@ -135,25 +140,25 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .c-next__word { font-size: var(--next-fs, 15vw); }
 
 /* ─── Pied de page ─── */
-.footer { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 28px var(--gutter) calc(var(--under) + 26px); font-size: 12px; letter-spacing: 0.1em; text-align: left; }
+.footer { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 28px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 26px); font-size: 12px; letter-spacing: 0.1em; text-align: left; }
 .footer__links, .footer__social { justify-self: auto; gap: 26px; }
 .footer a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; color: var(--fg); }
 .footer .link-roll, .header .link-roll { height: 48px; overflow: visible; line-height: 1.4; }
 .link-roll > span:last-child { display: none; }
 
-/* ─── Menu Films : trois bandes coupées à l'angle du sillage ─── */
-.films-menu { --r: 35.35vw; --s: calc((100% - 0px) / 3); }
+/* ─── Menu Films : trois bandes horizontales, la première commence sous la barre ─── */
+.films-menu { --s: calc((100% - var(--over)) / 3); }
 .films-menu__stage { inset: 0; perspective: none; }
-.films-menu__slot, .films-menu__slot:nth-child(n), .films-menu__slot:nth-child(n):focus-within { left: 0; width: 100%; margin: 0; overflow: hidden; transform: none; opacity: 1 !important; z-index: auto; transition: none; pointer-events: none; }
-.films-menu__slot:nth-child(1) { top: 0; height: calc(var(--s) + var(--r) / 2 - 2px); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--r)), 0 100%); }
-.films-menu__slot:nth-child(2) { top: calc(var(--s) - var(--r) / 2 + 2px); height: calc(var(--s) + var(--r) - 4px); clip-path: polygon(0 var(--r), 100% 0, 100% calc(100% - var(--r)), 0 100%); }
-.films-menu__slot:nth-child(3) { top: calc(var(--s) * 2 - var(--r) / 2 + 2px); height: calc(var(--s) + var(--r) / 2); clip-path: polygon(0 var(--r), 100% 0, 100% 100%, 0 100%); }
+.films-menu__slot, .films-menu__slot:nth-child(n), .films-menu__slot:nth-child(n):focus-within { margin: 0; overflow: hidden; transform: none; opacity: 1 !important; z-index: auto; transition: none; pointer-events: none; }
+.films-menu__slot { left: 0; width: 100%; height: var(--s); }
+.films-menu__slot:nth-child(1) { top: 0; left: 0; width: 100%; height: calc(var(--s) + var(--over)); }
+.films-menu__slot:nth-child(2) { top: calc(var(--over) + var(--s)); left: 0; width: 100%; }
+.films-menu__slot:nth-child(3) { top: calc(var(--over) + var(--s) * 2); left: 0; width: 100%; }
+.films-menu__slot:nth-child(1) img { object-position: 62% 50%; }
 .films-menu__item { position: absolute; inset: 0; pointer-events: auto; }
 .films-menu__thumb { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
-.films-menu__thumb::after { background: linear-gradient(90deg, rgba(var(--night), 0.78), rgba(var(--night), 0.18) 75%); }
-.films-menu__name { inset: 0 var(--gutter); top: 50%; bottom: auto; transform: translateY(-50%); padding: 0; font-size: clamp(30px, 9.4vw, 46px); letter-spacing: 0.08em; font-feature-settings: "ss01" 1; }
-.films-menu__slot:nth-child(1) .films-menu__name { top: 46%; }
-.films-menu__slot:nth-child(3) .films-menu__name { top: 45%; }
+.films-menu__thumb::after { background: linear-gradient(rgba(var(--night), 0) 40%, rgba(var(--night), 0.78)); }
+.films-menu__name { inset: auto var(--gutter) 16px; transform: none; padding: 0; font-size: clamp(30px, 9.4vw, 46px); letter-spacing: 0.08em; font-feature-settings: "ss01" 1; }
 .films-menu__desc, .films-menu__hint { display: none; }
 
 /* ─── Film ouvert : bord à bord, commandes au pouce ─── */
@@ -170,7 +175,7 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .sillage > * { width: 100%; height: 100%; object-fit: cover; }
 
 /* ─── Pages juridiques ─── */
-.legal { padding: 64px var(--gutter) 40px; }
+.legal { padding: calc(var(--over) + 34px) var(--gutter) 40px; }
 .legal__title { font-size: clamp(32px, 9.6vw, 44px); line-height: 1.08; hyphens: auto; }
 .legal__date { color: var(--fg-2); }
 .legal__toc a { min-height: 48px; padding: 0; align-items: center; color: var(--fg); }
@@ -180,17 +185,13 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .legal__toc a::before { display: none; }
 .legal p a, .legal li:not(.legal__toc > li) a, .legal dd a { display: inline-block; min-width: 44px; padding: 11px 0; margin: -11px 0; overflow-wrap: anywhere; }
 
-/* ─── Téléphone couché : le titre et la barre côte à côte ─── */
+/* ─── Téléphone couché : la barre en haut à droite ─── */
 @media (orientation: landscape) {
   .header { left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); width: 330px; margin: 0; }
   :root { --foot: calc(var(--full) - var(--sill) + 16px); }
-  .world, .c-next__sticky, .c-hero__mask { padding-right: 360px; }
-  .c-hero__meta, .scene__note { right: 360px; }
   .c-hero__mask { padding-bottom: calc(var(--foot) + 56px); }
-  .hero__line { right: 360px; text-align: left; }
   .hero__mark { opacity: 1 !important; top: 36%; width: 52vw; }
-  .films-menu { --r: 0px; }
-  .films-menu__slot:nth-child(n) { top: 0; height: 100%; width: 33.34%; clip-path: none; }
+  .films-menu__slot:nth-child(n) { top: 0; height: 100%; width: 33.34%; }
   .films-menu__slot:nth-child(2) { left: 33.33%; } .films-menu__slot:nth-child(3) { left: 66.66%; }
   .films-menu__name { font-size: 26px; }
   .c-next { height: 100vh; }

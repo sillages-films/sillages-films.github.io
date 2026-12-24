@@ -7,7 +7,7 @@
 import { playOnly, reducedMotion } from "../media.js?v=29";
 import { fitFont } from "./ui.js?v=29";
 import { reveals } from "./reveal.js?v=29";
-import { wakeIn } from "./wake.js?v=29";
+import { openIn, recede } from "./wake.js?v=29";
 
 const gsap = window.gsap;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -57,7 +57,10 @@ export function initHomePhone(ctx) {
       const p = still ? (raw >= 0.5 ? 1 : 0) : clamp((raw - 0.04) / 0.88);
       const covered = y >= i + 2;
       l.style.visibility = p <= 0 || covered ? "hidden" : "visible";
-      if (p > 0 && !covered) wakeIn(l, p, W, unit);
+      if (p > 0 && !covered) {
+        if (p < 1) openIn(l, p, W, unit);
+        else { openIn(l, 1); recede(l, still ? 0 : clamp((y - i - 1.04) / 0.88), unit); }
+      }
       l.style.setProperty("--p", p.toFixed(3));
       if (y > i - 0.9 && slots[i]) slots[i].load(y > i - 0.6); // l'image fixe d'abord, puis le film
     });
@@ -125,7 +128,7 @@ export function openingPhone(hero) {
   };
 }
 
-/** Univers suivant : son film s'ouvre comme un sillage quand il arrive ; on y va en touchant l'écran. */
+/** Univers suivant : son film s'ouvre quand il arrive ; on y va en touchant l'écran. */
 export function nextPhone(next) {
   const layer = next.querySelector(".layer");
   const word = next.querySelector(".c-next__word");
@@ -141,7 +144,7 @@ export function nextPhone(next) {
     if (top > innerHeight * 2 || top < -H * 2) return;
     slot.load(top < innerHeight * 1.2);
     const p = reducedMotion.matches ? 1 : clamp((innerHeight * 0.95 - top) / (H * 0.8));
-    wakeIn(layer, p, W, H);
+    openIn(layer, p, W, H);
     const now = p > 0.6;
     if (now !== on) { on = now; layer.classList.toggle("is-on", on); playOnly([slot], on ? 0 : -1); }
   };

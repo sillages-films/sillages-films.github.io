@@ -22,8 +22,8 @@ export function filmsMenu({ header, lenis, reduced }) {
   if (!toggle) return null;
 
   const poster = (id) => {
-    const h = phonePortrait.matches ? SITE.media.phone[id] : SITE.media[id] && SITE.media[id].hero;
-    const src = h && typeof h === "object" ? h.poster : "";
+    const h = SITE.media[id] && SITE.media[id].hero;
+    const src = phonePortrait.matches ? SITE.media.phone.menu[id] : h && typeof h === "object" ? h.poster : "";
     return src ? `${src}${SITE.version ? `?v=${SITE.version}` : ""}` : "";
   };
 
@@ -86,9 +86,9 @@ export function filmsMenu({ header, lenis, reduced }) {
     if (reduced) {
       tl.fromTo([...items, hint], { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.1);
     } else if (phone) {
-      // trois bandes qui glissent le long du sillage, l'une d'un côté, la suivante de l'autre
-      const W = innerWidth, k = innerWidth > innerHeight ? 0 : 0.3535;
-      tl.fromTo(items, { x: (i) => (i % 2 ? W : -W), y: (i) => (i % 2 ? -W : W) * k }, { x: 0, y: 0, duration: 0.8, ease: "expo.out", stagger: 0.05 }, 0);
+      // trois bandes horizontales qui s'ouvrent l'une après l'autre
+      tl.fromTo(items, { clipPath: "inset(50% 0% 50% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.75, ease: "expo.out", stagger: 0.06 }, 0)
+        .fromTo(thumbs, { scale: 1.14 }, { scale: 1, duration: 1.1, ease: "expo.out", stagger: 0.06 }, 0);
     } else {
       // les tirages arrivent du fond, le plus proche d'abord
       tl.fromTo(items, { opacity: 0, z: -620, x: 140, y: -40 },
@@ -116,7 +116,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     tl && tl.kill();
     tl = gsap.timeline({ onComplete: () => { menu.hidden = true; gsap.set([...items, hint, veil], { clearProps: "all" }); } });
     if (reduced) tl.to([...items, hint], { opacity: 0, duration: 0.2 }, 0);
-    else if (phone) tl.to(items, { x: (i) => (i % 2 ? -innerWidth : innerWidth), y: (i) => (i % 2 ? 1 : -1) * (innerWidth > innerHeight ? 0 : innerWidth * 0.3535), duration: 0.42, ease: "power3.in" }, 0);
+    else if (phone) tl.to(items, { clipPath: "inset(50% 0% 50% 0%)", duration: 0.35, ease: "power3.in" }, 0);
     else tl.to(items, { opacity: 0, z: -320, x: 60, duration: 0.4, ease: "power3.in", stagger: { each: 0.04, from: "end" } }, 0)
       .to(hint, { opacity: 0, duration: 0.2 }, 0);
     tl.to(veil, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 0.12);
