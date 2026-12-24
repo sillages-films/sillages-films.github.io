@@ -137,7 +137,7 @@ window.SITE = {
       // les trois bandes du menu Films : des cadrages larges où l'on voit le sujet en entier
       menu: { yacht: "media/leger/menu-yacht.jpg", auto: "media/leger/menu-auto.jpg", aviation: "media/leger/menu-aviation.jpg" },
       // accueil : les trois bandes jouent un seul film à trois étages (yacht 1080 × 900, voiture et jet 1080 × 720)
-      bands: { src: "media/leger/univers.mp4?v=29", poster: "media/leger/univers.jpg?v=29" },
+      bands: { src: "media/leger/univers.mp4?v=30", poster: "media/leger/univers.jpg?v=30" },
       yacht: { src: "media/leger/yacht-accueil.mp4", poster: "media/leger/yacht-accueil.jpg", ratio: "9:16" },
       auto: { src: "media/leger/auto-accueil.mp4", poster: "media/leger/auto-accueil.jpg", ratio: "9:16" },
       aviation: { src: "media/leger/aviation-suivant.mp4", poster: "media/leger/aviation-suivant.jpg", ratio: "6:13" },
