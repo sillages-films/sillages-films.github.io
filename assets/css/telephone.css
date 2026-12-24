@@ -47,10 +47,8 @@ html[data-page="home"] .header:not(.is-solid) .toggle button[aria-pressed="false
 .header__brand { width: 48px; height: 48px; display: grid; place-items: center; transition: opacity 0.45s var(--ease-out), visibility 0.45s; }
 .header__brand .mono { height: 40px; }
 html[data-page="home"] .header:not(.is-solid) .header__brand { opacity: 0; visibility: hidden; }
-/* sans logo, les mots sont au centre ; quand il apparaît, ils glissent à droite pour lui répondre (--mid : app.js) */
-html[data-page="home"] .header:not(.is-solid) :is(.header__nav, .header__tools) { transform: translate3d(var(--mid, 0px), 0, 0); }
-html.is-loaded .header :is(.header__nav, .header__tools) { transition: transform 0.7s var(--ease-out), opacity 0.4s; }
-@media (prefers-reduced-motion: reduce) { html.is-loaded .header :is(.header__nav, .header__tools) { transition: none; } }
+/* les mots restent au milieu de l'écran sur toutes les pages, avec ou sans le logo (--mid : app.js) */
+.header :is(.header__nav, .header__tools) { transform: translate3d(var(--mid, 0px), 0, 0); transition: opacity 0.4s; }
 .header__nav { flex: 1; justify-content: flex-end; gap: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; }
 .header__nav a { height: 48px; padding: 0 12px; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .header__nav a[data-i18n="nav.home"] { display: none; } /* le monogramme ramène à l'accueil */

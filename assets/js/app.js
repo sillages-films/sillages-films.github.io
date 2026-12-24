@@ -80,14 +80,14 @@ function solidHeader() {
 }
 addEventListener("scroll", solidHeader, { passive: true });
 addEventListener("resize", solidHeader);
-// téléphone : décalage qui place les mots du menu au milieu de l'écran, tant que le logo n'est pas là
+// téléphone : décalage qui place les mots du menu au milieu de l'écran
 if (phonePortrait.matches) {
   const nav = header.querySelector(".header__nav"), tools = header.querySelector(".header__tools");
   const first = nav.querySelector('a:not([data-i18n="nav.home"])'), last = tools.querySelector("button:last-of-type");
   const ink = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
   const center = () => {
     if (html.classList.contains("has-films-menu")) return; // « Films » devient « Fermer » : il reste sous le doigt
-    const x = new DOMMatrix(getComputedStyle(nav).transform).m41; // la place au repos, glissement en cours compris
+    const x = new DOMMatrix(getComputedStyle(nav).transform).m41; // la place sans décalage
     header.style.setProperty("--mid", `${((innerWidth - (ink(first).left + ink(last).right - 2 * x)) / 2).toFixed(1)}px`);
   };
   const seen = new ResizeObserver(center);
