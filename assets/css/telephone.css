@@ -81,11 +81,22 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .hero { height: var(--full); }
 .hero__mark { position: absolute; }
 .hero { z-index: 1; }
-.worlds { z-index: 2; margin-top: 0; height: calc(var(--full) * 4); min-height: 0; padding: 0; display: block; }
+.worlds { z-index: 2; margin-top: 0; height: calc(var(--full) * 2); min-height: 0; padding: 0; display: block; }
 .worlds__head, .worlds__bg, .reel { display: none; }
 .worlds__list { position: sticky; top: 0; height: var(--full); overflow: hidden; pointer-events: none; }
 .worlds__list .layer { visibility: hidden; }
-.worlds__list .layer .world { pointer-events: auto; }
+.worlds__list .layer { z-index: 2; }
+.worlds__list .world { pointer-events: auto; }
+/* les trois univers en bandes, même mise en place que le menu Films */
+.band { --s: calc((100% - var(--over)) / 3); position: absolute; left: 0; width: 100%; height: var(--s); overflow: hidden; list-style: none; }
+.band:nth-child(1) { top: 0; height: calc(var(--s) + var(--over)); }
+.band:nth-child(2) { top: calc(var(--over) + var(--s)); }
+.band:nth-child(3) { top: calc(var(--over) + var(--s) * 2); }
+.band .world { padding: 0 var(--gutter) 16px; }
+.band__img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.band:nth-child(1) .band__img { object-position: 62% 50%; }
+.band .world::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(var(--night), 0) 40%, rgba(var(--night), 0.78)); }
+.band .world__word { font-size: clamp(30px, 9.4vw, 46px); letter-spacing: 0.08em; line-height: 1.2; padding: 0; color: var(--fg); }
 .worlds__list .media > video { transform: scale(calc(1.16 - 0.16 * var(--p, 0))); }
 .worlds__snap { position: absolute; left: 0; width: 1px; height: var(--full); scroll-snap-align: start; pointer-events: none; }
 .hero__line {
@@ -195,6 +206,8 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
   .films-menu__slot:nth-child(n) { top: 0; height: 100%; width: 33.34%; }
   .films-menu__slot:nth-child(2) { left: 33.33%; } .films-menu__slot:nth-child(3) { left: 66.66%; }
   .films-menu__name { font-size: 26px; }
+  .band:nth-child(n) { top: 0; height: 100%; width: 33.34%; } .band:nth-child(2) { left: 33.33%; } .band:nth-child(3) { left: 66.66%; }
+  .band .world__word { font-size: 26px; }
   .c-next { height: 100vh; }
 }
 @media (prefers-reduced-motion: reduce) { .c { transform: none; } .c-hero.is-scene { height: var(--full); } }

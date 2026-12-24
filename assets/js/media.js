@@ -440,35 +440,32 @@ function dropAboutOnPhone(root) {
 
 const ARROW = `<span class="go" aria-hidden="true"><svg viewBox="0 0 22 12"><path d="M0 6h21M15.5.5 21 6l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>`;
 
-/** Téléphone : chaque univers devient un écran entier (accueil), et l'ouverture des pages accueille film ou scène 3D. */
+/** Téléphone : les trois univers tiennent sur un écran, puis le showreel (accueil), et l'ouverture des pages accueille film ou scène 3D. */
 function phonePages(root) {
   if (!phonePortrait.matches || root.querySelector(".layer")) return;
   const worlds = root.querySelector(".worlds");
   if (worlds) {
     const items = [...worlds.querySelectorAll(".worlds__list > li")];
     const names = ["yacht", "auto", "aviation"];
-    const screen = (li, key, label) => {
-      li.classList.add("layer");
-      const m = document.createElement("div");
-      m.className = "media";
-      m.setAttribute("data-wait", "");
-      Object.assign(m.dataset, { media: `phone.${key}`, type: "video", ratio: "9:16", label });
-      li.prepend(m);
-      const link = li.querySelector(".world"), row = document.createElement("span");
-      row.className = "world__row";
-      row.append(link.querySelector(".world__desc"));
-      row.insertAdjacentHTML("beforeend", ARROW);
-      link.append(row);
-    };
-    items.forEach((li, i) => screen(li, names[i], names[i]));
+    // un seul écran, trois bandes : les mêmes que dans le menu Films
+    items.forEach((li, i) => {
+      li.classList.add("band");
+      const link = li.querySelector(".world"), img = new Image();
+      img.className = "band__img"; img.alt = ""; img.decoding = "async"; img.fetchPriority = "low";
+      img.src = versioned(SITE.media.phone.menu[names[i]]);
+      link.querySelector(".world__desc").remove();
+      link.prepend(img);
+    });
     const reel = document.createElement("li");
-    reel.innerHTML = `<button type="button" class="world" data-reel><span class="world__word" data-i18n="showreel.overline">${t("showreel.overline")}</span><span class="world__desc" data-i18n="showreel.desc">${t("showreel.desc")}</span></button>`;
+    reel.className = "layer";
+    reel.innerHTML = `<div class="media" data-wait data-media="phone.reel" data-type="video" data-ratio="9:16" data-label="Showreel"></div>
+      <button type="button" class="world" data-reel><span class="world__word" data-i18n="showreel.overline">${t("showreel.overline")}</span>
+      <span class="world__row"><span class="world__desc" data-i18n="showreel.desc">${t("showreel.desc")}</span>${ARROW}</span></button>`;
     items[0].parentElement.append(reel);
-    screen(reel, "reel", "Showreel");
-    for (let i = 0; i <= items.length + 1; i++) {
+    for (let i = 0; i < 3; i++) { // les écrans où la page se pose : l'accueil (au-dessus), les trois univers, le showreel
       const s = document.createElement("i");
       s.className = "worlds__snap";
-      s.style.top = `calc(var(--full) * ${i - 1})`; // le premier : l'accueil, au-dessus
+      s.style.top = `calc(var(--full) * ${i - 1})`;
       worlds.append(s);
     }
     worlds.querySelector(".worlds__bg")?.remove();

@@ -1,7 +1,7 @@
 /*
  * Téléphone : l'accueil et l'ouverture des pages univers.
- *  · Accueil : le métal et le logo, puis yacht, automobile, aviation et showreel en plein écran. En défilant,
- *    chaque film s'ouvre dans le précédent comme un sillage (wake.js). Toucher l'écran ouvre l'univers.
+ *  · Accueil : le métal et le logo, puis les trois univers en bandes sur un seul écran (la page y descend simplement),
+ *    puis le showreel, qui s'ouvre par le milieu (wake.js).
  *  · Un seul film joue à la fois.
  */
 import { playOnly, reducedMotion } from "../media.js?v=29";
@@ -28,42 +28,34 @@ export function initHomePhone(ctx) {
   const offs = [], splits = [];
   const worlds = root.querySelector(".worlds");
   const list = worlds.querySelector(".worlds__list");
-  const layers = [...list.querySelectorAll(".layer")];
-  const slots = layers.map((l) => l.querySelector(".media")._slot);
-  const words = layers.map((l) => letters(l.querySelector(".world__word")));
+  const bands = [...list.querySelectorAll(".band")];
+  const layer = list.querySelector(".layer");
+  const slot = layer.querySelector(".media")._slot;
+  const word = letters(layer.querySelector(".world__word"));
   const still = reducedMotion.matches;
+  const LAST = 2;
 
-  let unit = 1, W = 1, active = -2, last = -1;
+  let unit = 1, active = null, last = -1;
   const fit = () => {
-    W = list.offsetWidth; unit = list.offsetHeight;
-    list.style.setProperty("--world-fs", `${fitFont(words, room(layers[0].querySelector(".world")), Math.min(W * 0.2, innerHeight * 0.2))}px`);
+    unit = list.offsetHeight;
+    list.style.setProperty("--world-fs", `${fitFont([word], room(layer.querySelector(".world")), Math.min(list.offsetWidth * 0.2, innerHeight * 0.2))}px`);
     last = -1;
   };
 
-  const activate = (i) => {
-    if (i === active) return;
-    active = i;
-    layers.forEach((l, j) => l.classList.toggle("is-on", j === i));
-    playOnly(slots, i);
-  };
-
   const draw = () => {
-    // 0 : le haut de l'accueil ; 1 : Yacht plein écran ; 2 : Automobile…
-    const y = clamp((scrollY - worlds.offsetTop) / unit + 1, 0, layers.length + 1);
+    // 0 : le haut de l'accueil ; 1 : les trois univers ; 2 : le showreel
+    const y = clamp((scrollY - worlds.offsetTop) / unit + 1, 0, LAST + 1);
     if (Math.abs(y - last) < 0.0005) return;
     last = y;
-    layers.forEach((l, i) => {
-      const raw = clamp(y - i);
-      // un petit palier au début et à la fin : l'image se pose avant que la suivante n'arrive
-      // de l'accueil à Yacht, rien ne s'ouvre : la page descend simplement
-      const p = i === 0 ? 1 : still ? (raw >= 0.5 ? 1 : 0) : clamp((raw - 0.04) / 0.88);
-      const covered = y >= i + 2;
-      l.style.visibility = p <= 0 || covered ? "hidden" : "visible";
-      if (p > 0 && !covered) openIn(l, p, unit);
-      l.style.setProperty("--p", p.toFixed(3));
-      if (y > i - 0.9 && slots[i]) slots[i].load(y > i - 0.6); // l'image fixe d'abord, puis le film
-    });
-    activate(y > layers.length + 0.7 ? -1 : Math.round(y) - 1);
+    // un petit palier au début et à la fin : les univers se posent avant que le showreel n'arrive
+    const p = still ? (y >= 1.5 ? 1 : 0) : clamp((y - 1.04) / 0.88);
+    layer.style.visibility = p <= 0 ? "hidden" : "visible";
+    bands.forEach((b) => { b.style.visibility = p >= 1 ? "hidden" : ""; });
+    if (p > 0) openIn(layer, p, unit);
+    layer.style.setProperty("--p", p.toFixed(3));
+    if (y > 0.5) slot.load(y > 0.9); // l'image fixe d'abord, puis le film
+    const on = y >= 1.5 && y < LAST + 0.7;
+    if (on !== active) { active = on; layer.classList.toggle("is-on", on); playOnly([slot], on ? 0 : -1); }
   };
 
   fit(); draw();
@@ -71,16 +63,13 @@ export function initHomePhone(ctx) {
   window.addEventListener("resize", onResize);
   gsap.ticker.add(draw);
   offs.push(() => { window.removeEventListener("resize", onResize); gsap.ticker.remove(draw); });
-  // le premier film se prépare dès que la page est posée
-  const idle = setTimeout(() => slots[0] && slots[0].load(), 1200);
-  offs.push(() => clearTimeout(idle));
 
   const play = root.querySelector("[data-reel]");
-  const openReel = () => ctx.lightbox.open([slots[3]], 0, layers[3]);
+  const openReel = () => ctx.lightbox.open([slot], 0, layer);
   play.addEventListener("click", openReel);
   offs.push(() => play.removeEventListener("click", openReel));
 
-  // l'écran se pose de lui-même sur chaque univers
+  // l'écran se pose de lui-même sur les univers, puis sur le showreel
   if (!still) document.documentElement.classList.add("has-snap");
   offs.push(() => document.documentElement.classList.remove("has-snap"));
 
@@ -93,7 +82,7 @@ export function initHomePhone(ctx) {
     if (held || still) return;
     rest = setTimeout(() => {
       const y = (scrollY - worlds.offsetTop) / unit + 1, to = way > 0 ? Math.ceil(y - 0.15) : Math.floor(y + 0.15);
-      if (!document.documentElement.classList.contains("has-snap") || y < 0 || y > layers.length || Math.abs(y - to) < 0.01) return;
+      if (!document.documentElement.classList.contains("has-snap") || y < 0 || y > LAST || Math.abs(y - to) < 0.01) return;
       window.scrollTo({ top: worlds.offsetTop + (to - 1) * unit, behavior: "smooth" });
     }, 160);
   };

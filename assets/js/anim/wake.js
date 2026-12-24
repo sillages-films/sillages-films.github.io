@@ -49,8 +49,8 @@ export function wakeTransition(app, phone, toTop) {
       app.lenis && app.lenis.stop();
       const media = trigger && trigger.closest && trigger.closest(".layer")?.querySelector(".media");
       const box = still(media && media._slot);
-      // depuis le menu Films : l'image choisie s'ouvre en plein écran, puis laisse place à la page
-      const thumb = trigger && trigger.querySelector && trigger.querySelector(".films-menu__thumb img");
+      // depuis le menu Films ou les bandes de l'accueil : l'image choisie s'ouvre en plein écran, puis laisse place à la page
+      const thumb = trigger && trigger.querySelector && trigger.querySelector(".films-menu__thumb img, .band__img");
       if (thumb) box.append(thumb.cloneNode());
       app.pending = { box };
       if (media) {
