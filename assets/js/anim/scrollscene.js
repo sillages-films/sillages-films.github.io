@@ -1,10 +1,11 @@
 /*
  * Scène 3D pilotée par le défilement : le gabarit commun aux trois univers.
  * La scène est calculée d'avance en images (media/scenes/<univers>/<format>/001.webp…) et peinte dans un canvas ;
- * le téléphone n'a donc aucune 3D à calculer. Pour ajouter la voiture ou le yacht : déposer les images dans
+ * l'appareil n'a donc aucune 3D à calculer. Pour ajouter la voiture ou le yacht : déposer les images dans
  * media/scenes/, puis remplir `scenes` dans config.js. Rien d'autre à changer.
  */
 import { t } from "../i18n.js?v=33";
+import { phonePortrait } from "../media.js?v=33";
 
 const gsap = window.gsap;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -24,7 +25,8 @@ export function createScrollScene(hero, cfg, { reduced }) {
   const canvas = document.createElement("canvas");
   canvas.className = "scene__canvas";
   canvas.setAttribute("aria-hidden", "true");
-  canvas.width = wide ? 1280 : 720; canvas.height = wide ? 720 : 1280;
+  const small = phonePortrait.matches; // téléphone couché : les images larges sont réduites en les ouvrant
+  canvas.width = !wide ? 720 : small ? 1280 : 1920; canvas.height = !wide ? 1280 : small ? 720 : 1080;
   box.replaceChildren(canvas);
   const ctx = canvas.getContext("2d", { alpha: false });
 
@@ -54,7 +56,7 @@ export function createScrollScene(hero, cfg, { reduced }) {
     if (i < 0 || i >= n || live.has(i) || busy.has(i) || !files[i]) return;
     busy.add(i);
     try {
-      const b = await createImageBitmap(files[i]);
+      const b = await (wide && small ? createImageBitmap(files[i], { resizeWidth: 1280 }) : createImageBitmap(files[i]));
       if (dead) b.close(); else live.set(i, b);
     } catch (e) {} finally { busy.delete(i); }
   };
@@ -81,7 +83,8 @@ export function createScrollScene(hero, cfg, { reduced }) {
     const r = hero.getBoundingClientRect();
     if (r.bottom < -innerHeight || r.top > innerHeight * 2) return;
     fill();
-    const track = Math.max(1, hero.offsetHeight - canvas.parentElement.offsetHeight);
+    const about = hero.querySelector(".c-about"); // ordinateur : le texte passe par-dessus la dernière image
+    const track = Math.max(1, hero.offsetHeight - canvas.parentElement.offsetHeight - (about ? about.offsetHeight : 0));
     const goal = clamp(-r.top / track) * (n - 1);
     cur += (goal - cur) * (1 - Math.exp(-Math.min(delta, 64) / 90)); // suit le doigt sans à-coup
     if (Math.abs(goal - cur) < 0.05) cur = goal;

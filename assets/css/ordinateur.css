@@ -1,0 +1,175 @@
+/* ════════════════════════════════════════════════════════════
+   SILLAGES : l'ordinateur et la tablette large (version 5)
+   Chargé partout où telephone.css ne l'est pas (voir l'attribut media dans les pages). Passe après style.css.
+   Mêmes choix qu'au téléphone : des mots posés sur l'image, les trois univers en bandes, le titre en bas à gauche.
+   ════════════════════════════════════════════════════════════ */
+:root {
+  --full: 100vh;
+  --night: 14, 17, 20;
+  --foot: clamp(34px, 5.4vh, 64px);            /* bas des textes */
+  --title: clamp(44px, 6.6vw, 112px);
+  --mono: 64px;
+}
+@supports (height: 1svh) { :root { --full: 100svh; } }
+html, body { background: #15191d; }
+:root { --bg: #15191d; }
+
+/* ─── L'en-tête : des mots, sans barre ; une ombre sans bord quand la page passe dessous ─── */
+.header::before {
+  inset: 0 0 auto; height: calc(var(--header-h) + 56px);
+  background: linear-gradient(rgba(var(--night), 0.86), rgba(var(--night), 0.66) 40%, rgba(var(--night), 0.28) 72%, rgba(var(--night), 0));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html:not([data-page="home"]) .header::before { opacity: 0.85; } /* les ouvertures ont souvent un ciel clair */
+html .header.is-solid::before { opacity: 1; }
+html.has-films-menu .header::before { opacity: 0.8; }
+.header__brand { width: 48px; margin-left: -14px; display: grid; place-items: center; }
+.header__brand .mono { height: var(--mono); }
+.header__nav { gap: 8px; font-size: 12.5px; font-weight: 500; letter-spacing: 0.16em; }
+.header__nav a { min-width: 48px; height: 48px; padding: 0 16px; display: grid; place-items: center; }
+.header__tools { font-size: 12.5px; letter-spacing: 0.1em; margin-right: -12px; }
+.toggle { gap: 0; }
+.toggle span { display: none; }
+.toggle button { min-width: 48px; height: 48px; padding: 0; opacity: 1; color: #a3acb4; cursor: pointer; }
+.toggle button[aria-pressed="true"] { color: #fff; font-weight: 500; }
+.link-roll { overflow: visible; }
+.link-roll > span { transform: none !important; transition: none !important; }
+.link-roll > span:last-child { display: none; }
+/* le mot visé reste en pleine lumière, les autres s'effacent ; même signe au clavier */
+.header__nav a, .toggle button, .header__brand { transition: opacity 0.5s var(--ease-out), color 0.5s var(--ease-out), text-shadow 0.5s var(--ease-out); }
+.header:has(:focus-visible) :is(.header__nav a, .toggle button, .header__brand):not(:focus-visible) { opacity: 0.38; }
+.header a:focus-visible, .header button:focus-visible { outline: none; opacity: 1; color: #fff; text-shadow: 0 0 18px rgba(255, 255, 255, 0.55); }
+@media (hover: hover) {
+  .header:has(a:hover, button:hover) :is(.header__nav a, .toggle button, .header__brand):not(:hover) { opacity: 0.38; }
+  .header :is(.header__nav a, .toggle button):hover { opacity: 1; color: #fff; text-shadow: 0 0 18px rgba(255, 255, 255, 0.55); }
+}
+html.has-films-menu .header__nav a:not([aria-expanded]):not(:hover), html.has-films-menu .header__tools:not(:hover) { opacity: 0.6; }
+
+/* ─── Accueil : les trois films du haut mènent chacun à leur univers ─── */
+.hero__panel { cursor: pointer; }
+.hero__labels { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); pointer-events: none; }
+.hero__label { position: static; padding: 0 28px 30px; font-size: 14px; letter-spacing: 0.18em; color: #fff; }
+.hero__tagline { letter-spacing: 0.2em; opacity: 1; }
+
+/* ─── Les trois univers en bandes (accueil et menu Films) ─── */
+.worlds { height: var(--full); min-height: 0; padding: 0; display: block; overflow: hidden; background: #0e1114; }
+.worlds__list, .films-menu__stage { position: absolute; inset: 0; list-style: none; perspective: none; }
+.bands-film { position: absolute; inset: 0; width: 100%; height: 100%; }
+.band .world, .films-menu__item { position: absolute; inset: 0; display: block; padding: 0; color: #fff; outline: none; }
+.films-menu__slot, .films-menu__slot:nth-child(n), .films-menu__slot:nth-child(n):is(:hover, :focus-within) { position: static; margin: 0; transform: none; transform-style: flat; opacity: 1 !important; transition: none; }
+.band__foot {
+  position: absolute; top: 0; left: 0; width: 100%; height: 240px; padding: 0 var(--gutter) clamp(18px, 3.2vh, 34px);
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;
+  background: linear-gradient(rgba(var(--night), 0), rgba(var(--night), 0.3) 45%, rgba(var(--night), 0.76));
+}
+.band__foot .world__word { display: block; overflow: hidden; font-size: clamp(38px, 5vw, 92px); line-height: 1; letter-spacing: 0.08em; padding: 0.05em 0; transition: opacity 0.5s var(--ease-out); }
+.band__foot .world__desc { width: auto; max-width: 48ch; padding: 0 0 0.6em; font-size: 14px; line-height: 1.5; letter-spacing: 0.08em; text-align: right; color: #fff; transition: opacity 0.5s var(--ease-out); }
+.is-dim .band__foot .world__word { opacity: 0.62; }
+.is-dim .band__foot .world__desc { opacity: 0; }
+.films-menu__veil { background: #0b0d0f; }
+.c { display: inline-block; transform: translateY(115%); transition: transform 0.5s var(--ease-out); transition-delay: calc(var(--i) * 16ms); }
+.is-on .c { transform: none; transition-duration: 1s; transition-delay: calc(60ms + var(--i) * 26ms); }
+
+/* ─── Un écran : image, voile de nuit en bas, titre ─── */
+.layer { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #0e1114; }
+.layer .media { position: absolute; inset: 0; background: #0e1114; }
+.layer::after, .c-hero .scene__pin::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 56%; pointer-events: none; z-index: 1;
+  background: linear-gradient(rgba(var(--night), 0), rgba(var(--night), 0.5) 55%, rgba(var(--night), 0.86));
+}
+.c-hero__word, .c-next__word { display: block; overflow: hidden; line-height: 1; letter-spacing: 0.1em; padding: 0.06em 0 0.08em; color: #fff; }
+
+/* ─── Page univers : l'ouverture reste à l'écran, le texte passe par-dessus ─── */
+.c-hero { height: auto; overflow: visible; background: #0e1114; }
+.c-hero .scene__pin { position: sticky; top: 0; height: var(--full); overflow: hidden; }
+.scene__track { height: calc(var(--full) * 4); }
+.scene__canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.c-hero__mask { display: flex; flex-direction: column; justify-content: flex-end; place-items: initial; background: none; padding: 0 var(--gutter) calc(var(--foot) + 66px); will-change: auto; }
+.c-hero.is-scene .c-hero__mask { transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out); }
+.c-hero__mask.is-off { opacity: 0; transform: translateY(-18px); }
+.c-hero__word { font-size: min(var(--hero-fs, 15vw), var(--title)); }
+.c-hero__meta { bottom: var(--foot); align-items: center; gap: 32px; font-size: 15px; line-height: 1.5; letter-spacing: 0.08em; }
+.c-hero.is-scene .c-hero__meta > span { transition: opacity 0.4s; }
+.c-hero.is-scene .c-hero__mask.is-off ~ .c-hero__meta > span { opacity: 0; }
+.scene__skip { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 50px; padding: 0 28px; border-radius: 12px; background: var(--fg); color: #14181c; font-size: 13px; font-weight: 500; letter-spacing: 0.14em; transition: background-color 0.4s var(--ease-out); }
+.scene__note {
+  position: absolute; left: var(--gutter); right: 40%; bottom: calc(var(--foot) + 2px); z-index: 3; margin: 0;
+  font-family: var(--font-display); font-feature-settings: "ss01" 1; font-size: clamp(30px, 3.6vw, 62px); line-height: 1.1; letter-spacing: 0.08em; color: #fff;
+  clip-path: inset(100% 0 0 0); transform: translateY(40%); transition: clip-path 0.55s var(--ease-out), transform 0.55s var(--ease-out);
+}
+.scene__note.is-on { clip-path: inset(-10% 0 -10% 0); transform: none; }
+.c-hero__veil { position: absolute; inset: 0; z-index: 2; background: rgba(var(--night), 0.8); opacity: 0; pointer-events: none; }
+.c-hero__mask { z-index: 3; }
+.c-hero .c-about { position: relative; z-index: 4; min-height: 0; padding: 12vh var(--gutter) 26vh; overflow: visible; }
+.c-hero .c-about__grid { grid-template-columns: minmax(0, clamp(480px, 42vw, 820px)); }
+.c-hero .c-about__title { margin: 0; font-size: clamp(32px, 3.3vw, 62px); line-height: 1.08; text-wrap: balance; }
+.c-hero .c-about__text { margin-top: 5vh; font-size: clamp(20px, 1.75vw, 30px); line-height: 1.45; text-wrap: pretty; }
+.c-hero .c-about__text .word { opacity: 0.3; }
+
+/* ─── Films, photos, contact ─── */
+.c-work { padding: 14vh var(--gutter) 10vh; }
+.c-work__head { margin-bottom: 5vh; }
+.c-work__head .overline { display: none; }
+.c-work__title { margin: 0; font-size: clamp(38px, 5vw, 88px); }
+.films__title { font-size: 14px; letter-spacing: 0.16em; margin-top: 18px; }
+.stills__head .overline { font-size: 14px; letter-spacing: 0.16em; color: var(--fg); }
+.contact, .c-contact { background: none; }
+.reel__hint { font-size: 13px; letter-spacing: 0.2em; }
+
+/* ─── Univers suivant : l'image remplit l'écran, le pied de page est posé dessus ─── */
+.c-next { height: var(--full); overflow: hidden; }
+.c-next__sticky {
+  position: absolute; inset: 0; z-index: 2; height: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; place-items: initial;
+  padding: 0 var(--gutter) 108px;
+}
+.c-next__top { position: static; font-size: 14px; letter-spacing: 0.14em; color: #fff; }
+.c-next__word { font-size: min(var(--next-fs, 15vw), var(--title)); }
+.world__row { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 4px; }
+.go { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; background: var(--fg); color: #14181c; }
+.go svg { width: 24px; height: 13px; overflow: visible; transition: transform 0.45s var(--ease-out); }
+.c-next .media > :is(video, img) { transition: transform 1.4s var(--ease-out); }
+@media (hover: hover) {
+  .scene__skip:hover { background: #fff; }
+  .c-next__sticky:hover .go { background: #fff; }
+  .c-next__sticky:hover .go svg { transform: translateX(4px); }
+  .c-next .layer:hover .media > :is(video, img) { transform: scale(1.03); }
+}
+.c-next + .footer { position: relative; z-index: 3; height: 84px; margin-top: -84px; pointer-events: none; }
+.c-next + .footer a { pointer-events: auto; }
+
+/* ─── Pied de page ─── */
+.footer { padding: 0 var(--gutter); min-height: 84px; font-size: 12px; letter-spacing: 0.08em; }
+.footer a { display: inline-flex; align-items: center; min-height: 48px; }
+.footer .link-roll { height: 48px; line-height: 1.6; }
+.footer a:hover { color: #fff; }
+
+/* ─── Film ouvert ─── */
+.lightbox__ui { font-size: 13px; letter-spacing: 0.12em; }
+.lightbox__nav { gap: 8px; }
+.lightbox__ui button { min-width: 84px; min-height: 48px; padding: 0 18px; border-radius: 12px; background: #20262b; color: var(--fg); cursor: pointer; }
+.lightbox__ui [data-lb="close"] { background: var(--fg); color: #14181c; font-weight: 500; }
+.lightbox__veil { background: #0b0d0f; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ─── Passage d'une page à l'autre ─── */
+/* la page touchée ne bouge pas ; la nouvelle s'ouvre par-dessus, depuis la bande choisie ou depuis une ligne au milieu */
+html.is-opening .header { view-transition-name: menu; }
+::view-transition { background: #0c0d0f; }
+html.is-opening::view-transition-group(root), html.is-opening::view-transition-group(menu) { animation-duration: 0.95s; }
+html.is-opening::view-transition-old(menu) { animation-duration: 0.12s; }
+html.is-opening::view-transition-new(menu) { animation-duration: 0.2s; animation-delay: 0.1s; }
+html.is-opening::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html.is-opening::view-transition-new(root) { animation: opening 0.95s cubic-bezier(0.87, 0, 0.13, 1) both; mix-blend-mode: normal; }
+@keyframes opening { from { clip-path: inset(var(--o-top, 50%) 0 var(--o-bot, 50%)); } to { clip-path: inset(0); } }
+
+/* ─── Pages juridiques ─── */
+.legal .overline { display: none; }
+.legal__title { font-size: clamp(38px, 5vw, 80px); line-height: 1.05; }
+
+/* ─── Tablette et fenêtre étroite ─── */
+@media (max-width: 900px) {
+  .header { grid-template-columns: 1fr auto 1fr; }
+  .header__nav a { padding: 0 10px; }
+  .band__foot .world__desc { max-width: 24ch; }
+}
+@media (max-height: 640px) { :root { --header-h: 84px; --mono: 52px; } .band__foot .world__word { font-size: clamp(30px, 4vw, 46px); } }
+@media (prefers-reduced-motion: reduce) { .c { transform: none; } .scene__track { display: none; } }

@@ -240,7 +240,15 @@ html.is-opening::view-transition-new(root) { animation: opening 0.9s cubic-bezie
   .films-menu__name { font-size: 26px; }
   .band:nth-child(n) { top: 0; height: 100%; width: 33.34%; } .band:nth-child(2) { left: 33.33%; } .band:nth-child(3) { left: 66.66%; }
   .band .world__word { font-size: 26px; }
-  .c-next { height: 100vh; }
+  /* fin des pages univers : le pied de page sur une seule ligne, posé sur l'image */
+  .c-next { height: var(--full); }
+  .c-next__sticky { padding-bottom: 58px; }
+  .c-next__word { font-size: min(var(--next-fs, 15vw), 44px); }
+  .c-next [data-kind="aviation"] :is(video, img) { object-position: 50% 100% !important; }
+  .footer { flex-wrap: nowrap; justify-content: space-between; padding: 0 calc(var(--gutter) + env(safe-area-inset-right, 0px)) 0 calc(var(--gutter) + env(safe-area-inset-left, 0px)); }
+  .footer > :not(.footer__links):not(.footer__social) { order: 0; width: auto; }
+  .c-next + .footer { position: relative; z-index: 3; height: 52px; margin-top: -52px; pointer-events: none; }
+  .c-next + .footer a { pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .c { transform: none; } .c-hero.is-scene { height: var(--full); } }
 @media (max-width: 350px) { .header__nav { font-size: 11px; letter-spacing: 0.08em; } .header__nav a { padding: 0 8px; } }

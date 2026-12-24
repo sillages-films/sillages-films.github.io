@@ -1,8 +1,8 @@
 /*
- * Pages univers : titre-masque qui libère la vidéo, About Us mot à mot, portraits en profondeur,
- * galerie WebGL, photos en défilement horizontal, univers suivant qui s'approche.
+ * Pages univers : l'ouverture (film ou scène 3D) avec son titre en bas à gauche, « About » qui passe par-dessus sur ordinateur,
+ * les films en carrousel, le mur de photos, et l'univers suivant qui s'ouvre sur tout l'écran.
  */
-import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=33";
+import { splitWords } from "./ui.js?v=33";
 import { reveals } from "./reveal.js?v=33";
 import { playSlot, filmReel, phonePortrait } from "../media.js?v=33";
 import { openingPhone, nextPhone } from "./phone.js?v=33";
@@ -31,45 +31,42 @@ function bindHover(card, media, canHover) {
 }
 
 export function initCategory(ctx) {
-  const { container: root, canHover, via } = ctx;
+  const { container: root, canHover, reduced } = ctx;
   const offs = [];
   const splits = [];
-  const desktop = matchMedia("(min-width: 901px)").matches;
 
   const hero = root.querySelector(".c-hero");
   const mask = hero.querySelector(".c-hero__mask");
-  const word = hero.querySelector(".c-hero__word");
   const hmedia = hero.querySelector(".media");
   const meta = hero.querySelector(".c-hero__meta");
-  // titres A LINE calés sur la largeur de l'écran
-  const nextWord = root.querySelector(".c-next__word");
-  const fit = () => {
-    const avail = innerWidth - 2 * gutter();
-    hero.style.setProperty("--hero-fs", `${fitFont([word.textContent], avail, innerWidth * 0.21)}px`);
-    if (nextWord) nextWord.style.setProperty("--next-fs", `${fitFont([nextWord.textContent], avail, innerWidth * 0.16)}px`);
-  };
+  const about = hero.querySelector(".c-about");
   const phone = phonePortrait.matches;
-  let opening = null, scene = null;
-  if (phone) {
-    opening = openingPhone(hero);
-    offs.push(opening.destroy);
-    const cfg = hero.classList.contains("is-scene") && window.SITE.scenes[hmedia.dataset.kind];
-    if (cfg) { scene = createScrollScene(hero, cfg, ctx); offs.push(scene.destroy); }
-    offs.push(nextPhone(root.querySelector(".c-next")));
-  } else {
-    fit();
-    window.addEventListener("resize", fit);
-    offs.push(() => window.removeEventListener("resize", fit));
+  let scene = null;
+  const opening = openingPhone(hero);
+  offs.push(opening.destroy);
+  const cfg = hero.classList.contains("is-scene") && window.SITE.scenes[hmedia.dataset.kind];
+  if (cfg) { scene = createScrollScene(hero, cfg, ctx); offs.push(scene.destroy); }
+  offs.push(nextPhone(root.querySelector(".c-next")));
+  if (!phone && !cfg && !reduced) {
+    // un seul film à la fois : celui de l'ouverture s'arrête avant que le carrousel ne joue le sien
+    let on = null;
+    const watch = () => {
+      if (document.documentElement.classList.contains("has-films-menu")) return;
+      const now = hero.getBoundingClientRect().bottom > innerHeight * 0.6;
+      if (now !== on) { on = now; if (opening.shown()) playSlot(hmedia._slot, on); else on = null; }
+    };
+    gsap.ticker.add(watch);
+    offs.push(() => gsap.ticker.remove(watch));
   }
 
   const g = gsap.context(() => {
-    /* ─── HERO : le titre blanc sur le film ; au scroll il monte et s'efface, le film reste ─── */
+    /* ─── OUVERTURE (ordinateur) : le texte monte par-dessus l'image, qui s'assombrit ─── */
     if (!phone) {
-    const ht = gsap.timeline({ defaults: { ease: "none" } });
-    ht.fromTo(mask, { yPercent: 0, opacity: 1 }, { yPercent: -18, opacity: 0, duration: 0.6, ease: "power1.in", immediateRender: false }, 0)
-      .fromTo(hmedia, { scale: 1 }, { scale: 1.08, duration: 1 }, 0)
-      .to(meta, { opacity: 0, y: 20, duration: 0.2 }, 0);
-    ST.create({ trigger: hero, start: "top top", end: "+=130%", pin: true, scrub: 1, animation: ht });
+      const before = { trigger: about || hero, start: about ? "top bottom" : "bottom bottom", end: about ? "top 35%" : "bottom 35%", scrub: true };
+      gsap.fromTo(hero.querySelector(".c-hero__veil"), { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: before });
+      const notes = hero.querySelectorAll(".scene__note");
+      if (notes.length) gsap.fromTo(notes, { opacity: 1 }, { opacity: 0, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: "top 70%" } });
+      gsap.fromTo(cfg ? [meta] : [mask, meta], { opacity: 1, y: 0 }, { opacity: 0, y: -40, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: about ? "top 55%" : "bottom 60%" } });
     }
 
     /* ─── ABOUT ─── */
@@ -79,25 +76,7 @@ export function initCategory(ctx) {
     splits.push(sw);
     gsap.to(sw.words, {
       opacity: 1, stagger: 0.06, ease: "none",
-      scrollTrigger: { trigger: text, start: "top 82%", end: "bottom 50%", scrub: true },
-    });
-    const duo = root.querySelector(".c-about__duo");
-    root.querySelectorAll(".portrait").forEach((p, i) => {
-      const m = p.querySelector(".media");
-      const st = { trigger: p, start: "top 86%" };
-      gsap.fromTo(m, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.8, ease: "expo.inOut", scrollTrigger: st });
-      gsap.fromTo(m.firstElementChild, { scale: 1.4 }, { scale: 1, duration: 2.4, ease: "expo.out", scrollTrigger: st });
-      if (desktop) {
-        // deux plans de profondeur : Romeo, plus proche, défile plus vite
-        gsap.fromTo(p, { yPercent: i ? 34 : 12 }, {
-          yPercent: i ? -34 : -12, ease: "none",
-          scrollTrigger: { trigger: duo, start: "top bottom", end: "bottom top", scrub: true },
-        });
-      }
-    });
-    gsap.fromTo(root.querySelector(".c-about__bg"), { yPercent: -10 }, {
-      yPercent: 10, ease: "none",
-      scrollTrigger: { trigger: root.querySelector(".c-about"), start: "top bottom", end: "bottom top", scrub: true },
+      scrollTrigger: { trigger: text, start: "top 82%", end: "bottom 58%", scrub: true },
     });
     }
 
@@ -145,34 +124,10 @@ export function initCategory(ctx) {
       offs.push(() => { c.destroy(); ring.removeEventListener("carousel:change", onChange); });
     });
 
-    /* ─── UNIVERS SUIVANT ─── */
-    if (!phone) {
-    const next = root.querySelector(".c-next");
-    const nword = next.querySelector(".c-next__word");
-    const nmedia = next.querySelector(".c-next__media");
-    const nt = gsap.timeline({ defaults: { ease: "none" } });
-    nt.fromTo(nword, { scale: 0.3 }, { scale: 1.12, duration: 1 }, 0)
-      .fromTo(nmedia, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 1 }, 0);
-    ST.create({
-      trigger: next, start: "top top", end: "bottom bottom", scrub: 0.6, animation: nt, // l'univers suivant ne s'ouvre qu'au toucher
-    });
-    }
-
     reveals(root, splits);
   }, root);
 
-  function intro() {
-    if (phone) { opening.show(); return gsap.timeline(); }
-    const tl = gsap.timeline();
-    if (via !== "world") {
-      const s = splitChars(word);
-      splits.push(s);
-      tl.from(s.chars, { yPercent: 110, duration: 1.6, ease: "expo.out", stagger: 0.05 }, 0.05)
-        .from(hmedia, { scale: 1.25, duration: 2.4, ease: "expo.out" }, 0)
-        .from(meta, { opacity: 0, y: 20, duration: 1.2, ease: "expo.out" }, 0.6);
-    }
-    return tl;
-  }
+  function intro() { opening.show(); return gsap.timeline(); }
 
   function destroy() {
     offs.forEach((f) => f());

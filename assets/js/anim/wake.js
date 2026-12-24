@@ -1,9 +1,10 @@
 /*
- * Le passage d'une image à la suivante sur téléphone : univers de l'accueil, univers suivant, changement de page.
+ * Le passage d'une image à la suivante, sur téléphone et ordinateur : showreel, univers suivant, changement de page.
  * L'image s'ouvre depuis une ligne au milieu de l'écran, comme un format cinéma qui s'élargit.
  */
 
 import { firstFrame } from "./scrollscene.js?v=33";
+import { openFrom } from "./bands.js?v=33";
 
 const gsap = window.gsap;
 
@@ -25,15 +26,15 @@ function preload(container) {
 }
 
 /**
- * Transition entre les pages du téléphone : une seule ouverture. L'écran touché reste en place, figé par le navigateur,
- * et la vraie page s'ouvre par-dessus depuis le milieu (telephone.css, « Passage d'une page à l'autre »).
+ * Transition entre les pages : une seule ouverture, depuis le milieu ou depuis la bande touchée (`openFrom`, bands.js). L'écran touché reste en place, figé par le navigateur,
+ * et la vraie page s'ouvre par-dessus depuis le milieu (telephone.css et ordinateur.css, « Passage d'une page à l'autre »).
  * Navigateur sans cette fonction : la nouvelle page se lève du noir.
  */
-export function wakeTransition(app, phone, toTop) {
+export function wakeTransition(app, toTop) {
   const html = document.documentElement;
   return {
     name: "sillage",
-    custom: () => phone && !app.reduced,
+    custom: () => !app.reduced,
     async leave() { app.lenis && app.lenis.stop(); },
     async enter({ current, next, trigger }) {
       next.container.style.display = "none"; // la page touchée reste seule à l'écran jusqu'à l'ouverture
@@ -56,7 +57,7 @@ export function wakeTransition(app, phone, toTop) {
       html.classList.add("is-opening");
       const move = document.startViewTransition(swap);
       move.ready.catch(() => {}); // onglet caché : la page change sans mouvement
-      try { await move.updateCallbackDone; await move.finished; } finally { html.classList.remove("is-opening"); }
+      try { await move.updateCallbackDone; await move.finished; } finally { html.classList.remove("is-opening"); openFrom(null); }
     },
   };
 }

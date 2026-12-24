@@ -5,6 +5,8 @@ import path from "node:path";
 import os from "node:os";
 import { spawn } from "node:child_process";
 
+/** Milieu de la partie visible d'un élément `e` : une bande de l'accueil est un lien plein écran découpé (clip-path: inset). */
+export const MILIEU = `((e) => { const r = e.getBoundingClientRect(), m = /inset\\(([\\d.]+)px 0(?:px)? ([\\d.]+)px/.exec(getComputedStyle(e).clipPath) || [0, 0, 0]; return [r.left + r.width / 2, (r.top + +m[1] + r.bottom - +m[2]) / 2]; })`;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", webp: "image/webp", jpg: "image/jpeg", png: "image/png", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", woff2: "font/woff2" };
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -55,6 +57,7 @@ export async function start(root) {
     };
     subs.add(sub);
     for (const d of ["Page", "Runtime", "Network", "Log"]) await s(`${d}.enable`);
+    await s("Emulation.setFocusEmulationEnabled", { enabled: true }); // plusieurs onglets à la fois : chacun se croit au premier plan
     const size = (w, h) => s("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: o.phone ? 2 : 1, mobile: !!o.phone, screenOrientation: { type: w < h ? "portraitPrimary" : "landscapePrimary", angle: w < h ? 0 : 90 } });
     await size(...(o.taille || (o.phone ? [390, 844] : [1440, 900])));
     if (o.phone) await s("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -73,7 +76,7 @@ export async function start(root) {
     /** Touche le centre de l'élément, et vérifie que rien ne le recouvre. */
     const tap = async (sel) => {
       const p = await ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => { const r = e.getBoundingClientRect(); return r.width && r.height; });
-        if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y);
+        if (!e) return null; const [x, y] = ${MILIEU}(e), t = document.elementFromPoint(x, y);
         return [x, y, !!t && (e.contains(t) || t.contains(e)), t && (t.className || t.tagName)]; })()`);
       if (!p) throw Error(`introuvable : ${sel}`);
       if (!p[2]) throw Error(`recouvert : ${sel} (par ${p[3]}, en ${Math.round(p[0])},${Math.round(p[1])})`);

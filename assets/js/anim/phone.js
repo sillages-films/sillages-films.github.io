@@ -170,7 +170,7 @@ export function initHomePhone(ctx) {
   };
 }
 
-/** Le titre des pages univers : en bas à gauche, à portée de regard et de pouce, comme sur l'accueil. */
+/** Le titre des pages univers (téléphone et ordinateur) : en bas à gauche, comme sur l'accueil. */
 export function openingPhone(hero) {
   const word = hero.querySelector(".c-hero__word");
   const txt = letters(word);
@@ -178,6 +178,7 @@ export function openingPhone(hero) {
   fit();
   window.addEventListener("resize", fit);
   return {
+    shown: () => hero.classList.contains("is-on"),
     show: () => {
       hero.classList.add("is-on");
       const m = hero.querySelector(".media");
@@ -187,7 +188,7 @@ export function openingPhone(hero) {
   };
 }
 
-/** Univers suivant : son film s'ouvre quand il arrive ; on y va en touchant l'écran. */
+/** Univers suivant (téléphone et ordinateur) : son film s'ouvre quand il arrive ; on y va en touchant l'écran. */
 export function nextPhone(next) {
   const layer = next.querySelector(".layer");
   const word = next.querySelector(".c-next__word");

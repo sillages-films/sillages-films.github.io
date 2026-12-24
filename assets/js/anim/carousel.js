@@ -75,7 +75,7 @@ export function createCarousel(root, films, onOpen) {
   let cardW, cardH, radius, perspective, tiles;
   const geometry = () => {
     // largeur des cartes proportionnelle au conteneur (158 px sur un téléphone de 390 px)
-    cardW = clamp(Math.round(root.clientWidth * 0.405), 140, 300);
+    cardW = clamp(Math.round(Math.min(root.clientWidth * 0.405, innerHeight * 0.42)), 140, 300); // téléphone couché : la carte tient dans l'écran
     cardH = cardW / SETTINGS.aspectRatio;
     root.style.setProperty("--cc-h", `${Math.round(cardH)}px`);
     const n = Math.max(count, 3);

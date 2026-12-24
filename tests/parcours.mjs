@@ -1,14 +1,14 @@
 /*
- * Les 8 parcours essentiels, plus les contrôles communs. Rien à installer (Node 22+ et Chrome).
+ * Les 8 parcours essentiels (téléphone), ceux de l'ordinateur, plus les contrôles communs. Rien à installer (Node 22+ et Chrome).
  *   node tests/parcours.mjs                 tout
- *   node tests/parcours.mjs --seul menu     un parcours
+ *   node tests/parcours.mjs --seul 2,9      certains parcours, par leur numéro
  *   node tests/parcours.mjs --dossier ../v3 un autre dossier du site
  */
 import path from "node:path";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { start, sleep } from "./chrome.mjs";
+import { start, sleep, MILIEU } from "./chrome.mjs";
 
 const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const ROOT = path.resolve(arg("--dossier") || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
@@ -26,7 +26,7 @@ const top = (sel, dy = 0) => `(() => { const e = [...document.querySelectorAll($
 /** Défile comme un visiteur, jusqu'à ce que l'élément soit à l'écran et que rien ne le recouvre. */
 async function montre(p, sel) {
   for (let i = 0; i < 40; i++) {
-    if (await p.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return y > 60 && y < innerHeight - 60 && !!t && e.contains(t); })()`)) { await sleep(1000); return; }
+    if (await p.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}), [x, y] = ${MILIEU}(e), t = document.elementFromPoint(x, y); return y > 60 && y < innerHeight - 60 && !!t && e.contains(t); })()`)) { await sleep(1000); return; }
     await p.ev("window.scrollBy(0, innerHeight * 0.25)"); await sleep(150);
   }
   throw Error(`on n'atteint jamais ${sel} en défilant`);
@@ -162,6 +162,59 @@ const T = {
     });
     ok(!fautes.length, fautes.join(" · "));
   },
+  "9 ordinateur": async () => {
+    const joue = `[...document.querySelectorAll("video")].filter((v) => !v.paused).map((v) => v.currentSrc.split("/").pop().split("?")[0])`;
+    const titre = `(() => { const h = [...document.querySelectorAll("h1")].pop(), c = h.querySelector(".c"), r = h.getBoundingClientRect(); return !!c && getComputedStyle(c).transform === "none" && r.top > innerHeight * 0.5 && r.bottom < innerHeight; })()`;
+    const survol = (p, x, y) => p.s("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const suite = {
+      accueil: async () => page("index.html", PC, async (p) => {
+        ok(await p.until(`${joue}.join() === "accueil-ordi.mp4"`), `accueil : ${await p.ev(joue)}`);
+        await p.ev("window.scrollTo(0, innerHeight * 0.92)");
+        ok(await p.until(`${joue}.join() === "univers-ordi.mp4"`), `bandes : ${await p.ev(joue)}`); await sleep(1200);
+        await survol(p, 700, 500); await sleep(1200);
+        const h = await p.ev(`(() => { const m = document.querySelectorAll(".band .world")[1].style.clipPath.match(/inset\\(([\\d.]+)px 0(?:px)? ([\\d.]+)px/); return m && 1 - (+m[1] + +m[2]) / innerHeight; })()`);
+        ok(h > 0.42, `la bande visée ne s'ouvre pas (${h})`);
+        await p.at(700, 500); ok(await p.until(`${PATH} === "/auto.html"`), "la bande touchée n'ouvre pas Automotive");
+        ok(await p.until(titre, 5000), "Automotive : titre absent"); await sleep(600);
+        ok((await p.ev(joue)).length === 1, `Automotive : ${await p.ev(joue)}`);
+        ok(!p.errors.length, p.errors.join(" | "));
+      }),
+      showreel: async () => page("index.html", PC, async (p) => {
+        await p.ev("window.scrollTo(0, innerHeight * 0.92)"); await sleep(1500);
+        await p.ev(top(".reel", 0)); await sleep(2500);
+        const v = await p.ev(joue); ok(v.length === 1 && v[0] !== "univers-ordi.mp4", `showreel : ${v}`);
+      }),
+      menu: async () => page("yacht.html", PC, async (p) => {
+        ok(await p.until(titre, 5000), "Yacht : titre absent");
+        await p.tap(FILMS); await sleep(1500);
+        ok(await p.until(`${joue}.join() === "univers-ordi.mp4"`), `menu : ${await p.ev(joue)}`);
+        await p.tap(FILMS); ok(await p.until(`!(${MENU})`, 2500), "le menu ne se referme pas");
+        ok(await p.until(`${joue}.length === 1`, 3000), `menu fermé : ${await p.ev(joue)}`);
+        await p.tap(FILMS); await sleep(1500); await p.at(700, 820);
+        ok(await p.until(`${PATH} === "/aviation.html" && !(${MENU})`), "Aviation ne s'ouvre pas depuis le menu");
+        ok(await p.until(titre, 5000), "Aviation : titre absent");
+        const px = `(() => { const c = document.querySelector(".scene__canvas"); return [...c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data].join(); })()`;
+        const a = await p.ev(px); await p.ev("window.scrollTo(0, innerHeight * 1.6)"); await sleep(2500);
+        ok((await p.ev(px)) !== a, "la scène du jet n'avance pas au défilement");
+        ok(!p.errors.length, p.errors.join(" | "));
+      }),
+      suivant: async () => page("yacht.html", PC, async (p) => {
+        for (let i = 0; i < 80 && !(await p.ev("scrollY + innerHeight >= document.documentElement.scrollHeight - 4")); i++) {
+          await p.ev("window.scrollBy(0, 300)"); await sleep(90);
+          const v = await p.ev(joue); ok(v.length <= 1, `deux films à la fois : ${v}`);
+        }
+        await sleep(1500);
+        ok(await p.ev(`(() => { const r = document.querySelector(".c-next .layer").getBoundingClientRect(); return r.top <= 1 && Math.abs(r.bottom - innerHeight) < 2; })()`), "l'univers suivant ne remplit pas l'écran");
+        await p.tap("[data-next]"); ok(await p.until(`${PATH} === "/auto.html"`), "l'univers suivant ne s'ouvre pas"); ok(await p.until(titre, 5000), "titre absent après l'univers suivant");
+      }),
+      tailles: async () => { await Promise.all([[1920, 1080], [1024, 768], [1280, 640]].map(async (taille) => { for (const u of PAGES) await page(u, { taille }, async (p) => {
+        const d = await p.ev("document.documentElement.scrollWidth - innerWidth"); ok(d <= 0, `${u} en ${taille} déborde de ${d} px`);
+        ok(!p.errors.length, `${u} ${p.errors.join(" | ")}`);
+      }); })); },
+    };
+    const f = (await Promise.all(Object.values(suite).map((fn) => fn().catch((e) => e.message)))).filter(Boolean);
+    ok(!f.length, f.join(" · "));
+  },
   "C1 boutons 44 px": async () => {
     const f = [];
     for (const u of [...PAGES, "legal.html", "privacy.html"]) await page(u, TEL, async (p) => {
@@ -186,7 +239,7 @@ const T = {
 };
 
 let ko = 0;
-const jobs = Object.entries(T).filter(([n]) => !ONLY || n.startsWith(ONLY));
+const jobs = Object.entries(T).filter(([n]) => !ONLY || ONLY.split(",").some((o) => n.startsWith(o)));
 const run = async () => { for (let j; (j = jobs.shift()); ) { const [n, fn] = j, t = Date.now(); try { await fn(); console.log(`OK     ${n} (${((Date.now() - t) / 1000).toFixed(0)} s)`); } catch (e) { ko++; console.log(`ÉCHEC  ${n} : ${e.message}`); } } };
 await Promise.all([run(), run(), run()]);
 await stop();

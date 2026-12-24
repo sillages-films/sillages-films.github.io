@@ -385,6 +385,7 @@ function trioHero(root) {
   const entry = normalize(resolvePath("trio"));
   const medias = tri ? [...tri.querySelectorAll(".hero__panel .media")] : [];
   if (medias.length !== 3 || !entry || tri._trio) return;
+  let seen = false, held = false;
   const v = document.createElement("video");
   v.className = "hero__source";
   v.muted = v.loop = v.playsInline = true;
@@ -412,9 +413,14 @@ function trioHero(root) {
   if (!reducedMotion.matches) v.src = versioned(entry.src);
   tri.append(v);
   frame();
-  const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting && !reducedMotion.matches) v.play().catch(() => {}); else v.pause(); });
+  const run = () => { if (seen && !held && !reducedMotion.matches) v.play().catch(() => {}); else v.pause(); };
+  const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
   watch.observe(tri);
-  tri._trio = () => { alive = false; watch.disconnect(); v.pause(); v.removeAttribute("src"); v.load(); };
+  tri._trio = {
+    /** Le film laisse sa place à celui des bandes (home.js). */
+    hold(on) { if (on !== held) { held = on; run(); } },
+    destroy() { alive = false; watch.disconnect(); v.pause(); v.removeAttribute("src"); v.load(); },
+  };
 }
 
 /**
@@ -442,7 +448,7 @@ function dropAboutOnPhone(root) {
 
 const ARROW = `<span class="go" aria-hidden="true"><svg viewBox="0 0 22 12"><path d="M0 6h21M15.5.5 21 6l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>`;
 
-/** Téléphone : les trois univers tiennent sur un écran, puis le showreel (accueil), et l'ouverture des pages accueille film ou scène 3D. */
+/** Téléphone, accueil : les trois univers tiennent sur un écran, puis le showreel. */
 function phonePages(root) {
   if (!phonePortrait.matches || root.querySelector(".layer")) return;
   const worlds = root.querySelector(".worlds");
@@ -477,37 +483,76 @@ function phonePages(root) {
     line.textContent = t("hero.line");
     root.querySelector(".hero").append(line);
   }
+}
+
+/** Ordinateur : les trois univers en bandes (bands.js) à la place de la liste, et un showreel qui attend son tour. */
+function widePages(root) {
+  if (phonePortrait.matches) return;
+  const worlds = root.querySelector(".worlds");
+  if (!worlds || worlds.querySelector(".band")) return;
+  worlds.querySelector(".worlds__bg")?.remove();
+  worlds.querySelector(".worlds__head")?.remove();
+  worlds.querySelectorAll(".worlds__list > li").forEach((li) => {
+    li.className = "band";
+    const link = li.querySelector(".world"), foot = document.createElement("span");
+    foot.className = "band__foot";
+    foot.append(...link.children);
+    link.append(foot);
+  });
+  root.querySelector(".reel .media").setAttribute("data-wait", "");
+  // les noms des trois films passent au-dessus du voile, pour se lire vraiment
+  const row = document.createElement("div");
+  row.className = "hero__labels";
+  row.append(...root.querySelectorAll(".hero__label"));
+  root.querySelector(".hero__stage").append(row);
+}
+
+/**
+ * Pages univers, téléphone et ordinateur : l'ouverture (film, ou scène 3D au défilement) reste à l'écran, le titre en bas à gauche ;
+ * l'univers suivant remplit l'écran. Sur ordinateur, « About » passe par-dessus l'ouverture : un seul film à la fois.
+ */
+function worldPages(root) {
   const hero = root.querySelector(".c-hero");
-  if (hero) {
-    const m = hero.querySelector(".media"), cat = m.dataset.kind;
-    const pin = document.createElement("div");
-    pin.className = "scene__pin";
-    pin.append(...hero.children);
-    hero.append(pin);
-    if (SITE.scenes && SITE.scenes[cat]) { hero.classList.add("is-scene"); m.removeAttribute("data-media"); }
-    else if (resolvePath(`phone.${cat}Open`)) m.dataset.media = `phone.${cat}Open`;
-    hero.querySelector(".c-hero__meta").insertAdjacentHTML("beforeend", `<a class="scene__skip" href="#films" data-i18n="scene.skip">${t("scene.skip")}</a>`);
+  if (!hero || hero.querySelector(".scene__pin")) return;
+  const phone = phonePortrait.matches, upright = phone && innerHeight >= innerWidth;
+  const m = hero.querySelector(".media"), cat = m.dataset.kind;
+  const pin = document.createElement("div");
+  pin.className = "scene__pin";
+  pin.append(...hero.children);
+  hero.append(pin);
+  const scene = SITE.scenes && SITE.scenes[cat];
+  if (scene) { hero.classList.add("is-scene"); m.removeAttribute("data-media"); }
+  else if (upright && resolvePath(`phone.${cat}Open`)) m.dataset.media = `phone.${cat}Open`;
+  hero.querySelector(".c-hero__meta").insertAdjacentHTML("beforeend", `<a class="scene__skip" href="#films" data-i18n="scene.skip">${t("scene.skip")}</a>`);
+  const about = root.querySelector(".c-about");
+  if (!phone) {
+    if (scene) { const track = document.createElement("div"); track.className = "scene__track"; hero.append(track); }
+    else m.setAttribute("data-wait", ""); // le film s'arrête quand on arrive aux films de la page (category.js)
+    pin.insertAdjacentHTML("beforeend", `<i class="c-hero__veil" aria-hidden="true"></i>`);
+    if (about) { about.querySelectorAll(".c-about__bg, .overline").forEach((e) => e.remove()); hero.append(about); }
   }
+
   const next = root.querySelector(".c-next");
-  if (next) {
-    const link = next.querySelector(".c-next__sticky"), m = link.querySelector(".media");
-    m.dataset.media = `phone.${m.dataset.kind}`;
-    m.setAttribute("data-wait", "");
-    const layer = document.createElement("div"), row = document.createElement("span");
-    layer.className = "layer";
-    row.className = "world__row";
-    row.append(link.querySelector(".c-next__top"));
-    row.insertAdjacentHTML("beforeend", ARROW);
-    link.querySelector(".c-next__media").remove();
-    link.append(row);
-    layer.append(m, link);
-    next.append(layer);
-  }
+  if (!next) return;
+  const link = next.querySelector(".c-next__sticky"), nm = link.querySelector(".media");
+  if (upright) nm.dataset.media = `phone.${nm.dataset.kind}`; // écran large : le film large de l'univers
+  nm.setAttribute("data-wait", "");
+  const layer = document.createElement("div"), row = document.createElement("span");
+  layer.className = "layer";
+  row.className = "world__row";
+  row.append(link.querySelector(".c-next__top"));
+  row.insertAdjacentHTML("beforeend", ARROW);
+  link.querySelector(".c-next__media").remove();
+  link.append(row);
+  layer.append(nm, link);
+  next.append(layer);
 }
 
 export function buildMedia(root = document) {
   phonePages(root);
+  widePages(root);
   dropAboutOnPhone(root);
+  worldPages(root);
   buildGalleries(root);
   dropMissingPortraits(root);
   phoneHero(root);
@@ -590,7 +635,7 @@ export function buildMedia(root = document) {
 }
 
 export function releaseMedia(root) {
-  root.querySelectorAll(".hero__tri").forEach((t) => { if (t._trio) { t._trio(); t._trio = null; } });
+  root.querySelectorAll(".hero__tri").forEach((t) => { if (t._trio) { t._trio.destroy(); t._trio = null; } });
   root.querySelectorAll(".media[data-media]").forEach((el) => {
     const s = el._slot;
     if (!s) return;

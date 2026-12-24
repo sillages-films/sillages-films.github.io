@@ -130,6 +130,8 @@ window.SITE = {
     showreel: { src: "media/yacht/hero.mp4", full: "media/yacht/show.mp4", poster: "media/yacht/show.jpg", ratio: "47:20" },
     // ordinateur : les trois films de l'accueil réunis dans un seul fichier (trois colonnes de 640 px : yacht, auto, aviation)
     trio: { src: "media/leger/accueil-ordi.mp4", poster: "media/leger/accueil-ordi.jpg" },
+    // ordinateur : les trois bandes de l'accueil et du menu Films, un seul film à trois étages de 1920 × 640 (yacht, voiture, jet)
+    bands: { src: "media/leger/univers-ordi.mp4", poster: "media/leger/univers-ordi.jpg" },
     // téléphone : à l'accueil, un seul film (montage des trois) à la place du triptyque ;
     // `chapters` = le moment où commence chaque univers (en s), dans l'ordre yacht, auto, aviation
     // `yacht`, `auto`, `aviation`, `reel` : les écrans de l'accueil ; `yachtOpen`, `autoOpen` : l'ouverture des pages univers
@@ -228,19 +230,19 @@ window.SITE = {
 
       "yacht.hero.sub": "Superyachts · Charters · Regattas",
       "yacht.about.title": "We film the sea the way owners feel it.",
-      "yacht.about.text": "We are Romeo and Valentin, two filmmakers who grew up close to the water. For shipyards, charter brands and owners, we shoot yachts at sea and at anchor: drone runs at golden hour, quiet interiors, the crew at work. We travel light and stay out of the way, so the boat and the people on it stay the story.",
+      "yacht.about.text": "At sea and at anchor, from the air and on board. We travel light and stay out of the way.",
       "yacht.contact.title": "A yacht to film",
       "yacht.contact.wa": "Hello Romeo and Valentin, we have a yacht project to discuss.",
 
       "auto.hero.sub": "Launch films · Track · Collectors",
       "auto.about.title": "We chase light, speed and the sound of the engine.",
-      "auto.about.text": "We are Romeo and Valentin. We make films for brands, dealers and collectors: car-to-car tracking shots, night sessions, details that only show up in macro. Every film is planned with you and shot as a pair, one of us on the camera car, one of us on the ground.",
+      "auto.about.text": "Car-to-car shots, night sessions, close-up details. One of us in the camera car, one on the ground.",
       "auto.contact.title": "A car to film",
       "auto.contact.wa": "Hello Romeo and Valentin, we have an automotive project to discuss.",
 
       "aviation.hero.sub": "Private jets · Charter · Air to air",
       "aviation.about.title": "We film the moment an aircraft leaves the ground.",
-      "aviation.about.text": "We are Romeo and Valentin. For private jet operators, brokers and owners, we film aircraft on the ground and in flight: the walk to the steps at first light, the cabin before take-off, the climb above the clouds. Every shoot is planned with the crew and the airport, so the aircraft stays the story.",
+      "aviation.about.text": "From first light on the steps to the climb above the clouds. Every shoot is planned with the crew and the airport.",
       "aviation.contact.title": "An aircraft to film",
       "aviation.contact.wa": "Hello Romeo and Valentin, we have an aviation project to discuss.",
 
@@ -307,19 +309,19 @@ window.SITE = {
 
       "yacht.hero.sub": "Superyachts · Charter · Régates",
       "yacht.about.title": "Nous filmons la mer comme les propriétaires la vivent.",
-      "yacht.about.text": "Nous sommes Romeo et Valentin, deux vidéastes qui ont grandi près de l'eau. Pour les chantiers, les marques de charter et les propriétaires, nous filmons les yachts en mer et au mouillage : passages en drone à l'heure dorée, intérieurs calmes, équipage au travail. Nous voyageons léger et restons discrets, pour que le bateau et ceux qui le font vivre restent l'histoire.",
+      "yacht.about.text": "En mer et au mouillage, depuis les airs et à bord. Nous voyageons léger et restons discrets.",
       "yacht.contact.title": "Un yacht à filmer",
       "yacht.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet yacht à vous présenter.",
 
       "auto.hero.sub": "Films de lancement · Circuit · Collection",
       "auto.about.title": "Nous suivons la lumière, la vitesse et le son du moteur.",
-      "auto.about.text": "Nous sommes Romeo et Valentin. Nous réalisons des films pour les marques, les concessions et les collectionneurs : travellings voiture à voiture, sessions de nuit, détails qu'on ne voit qu'en macro. Chaque film est préparé avec vous et tourné à deux, l'un dans la voiture caméra, l'autre au sol.",
+      "auto.about.text": "Travellings de voiture à voiture, sessions de nuit, détails en gros plan. L'un dans la voiture caméra, l'autre au sol.",
       "auto.contact.title": "Une voiture à filmer",
       "auto.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet automobile à vous présenter.",
 
       "aviation.hero.sub": "Jets privés · Charter · Air-air",
       "aviation.about.title": "Nous filmons l'instant où l'avion quitte le sol.",
-      "aviation.about.text": "Nous sommes Romeo et Valentin. Pour les opérateurs de jets privés, les courtiers et les propriétaires, nous filmons les avions au sol et en vol : l'arrivée au pied de la passerelle à l'aube, la cabine avant le décollage, la montée au-dessus des nuages. Chaque tournage est préparé avec l'équipage et l'aéroport, pour que l'avion reste le sujet.",
+      "aviation.about.text": "De l'aube au pied de la passerelle à la montée au-dessus des nuages. Chaque tournage est préparé avec l'équipage et l'aéroport.",
       "aviation.contact.title": "Un avion à filmer",
       "aviation.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet aviation à vous présenter.",
 

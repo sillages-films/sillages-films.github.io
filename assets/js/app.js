@@ -1,5 +1,5 @@
 /*
- * Point d'entrée : scroll fluide, scène WebGL, langue, thème, navigation Barba et vues.
+ * Point d'entrée : scroll fluide, langue, thème, navigation Barba et vues.
  */
 import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=33";
 import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=33";
@@ -20,17 +20,8 @@ const html = document.documentElement;
 const params = new URLSearchParams(location.search);
 // les outils de test (?debug) ne répondent qu'en local, jamais sur le site en ligne
 const debug = params.has("debug") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-function glSupported() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch (e) {
-    return false;
-  }
-}
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
-const useGL = params.get("gl") !== "0" && !reduced && canHover && innerWidth >= 900 && glSupported();
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 if (reduced) gsap.globalTimeline.timeScale(6);
@@ -46,25 +37,11 @@ if (lenis) {
 }
 gsap.ticker.lagSmoothing(0);
 
-/* ─── WebGL ─── (Three.js, 676 Ko, n'est téléchargé que sur les écrans qui s'en servent : jamais sur téléphone) */
-let gl = null;
-if (useGL) {
-  try {
-    const { GL } = await import("./gl/scene.js?v=33");
-    gl = new GL(document.querySelector("canvas.gl"));
-    html.classList.add("gl-on");
-  } catch (e) {
-    console.warn("WebGL indisponible, repli CSS.", e);
-    gl = null;
-  }
-}
 initMediaObserver();
 gsap.ticker.add((time) => {
   tickMedia(time);
   if (!lenis) motion.vel *= 0.85;
-  if (gl) gl.render(time, motion.vel);
 });
-window.addEventListener("resize", () => gl && gl.resize());
 
 /* ─── Interface fixe ─── */
 const lightbox = createLightbox({ lenis });
@@ -76,7 +53,8 @@ const films = filmsMenu({ header, lenis, reduced });
 function solidHeader() {
   const page = [...document.querySelectorAll('[data-barba="container"]')].filter((c) => c.style.display !== "none").pop();
   const top = page && page.querySelector(".hero, .c-hero");
-  header.classList.toggle("is-solid", scrollY > (top ? top.offsetHeight - header.offsetHeight : 8));
+  const over = top && top.querySelector(".c-about"); // ordinateur : le texte passe par-dessus l'ouverture
+  header.classList.toggle("is-solid", scrollY > (top ? top.offsetHeight - (over ? over.offsetHeight : 0) - header.offsetHeight : 8));
 }
 addEventListener("scroll", solidHeader, { passive: true });
 addEventListener("resize", solidHeader);
@@ -111,22 +89,21 @@ if (phonePortrait.matches) {
 
 /* ─── Vues ─── */
 const app = {
-  gl, lenis, reduced, view: null, pending: null,
+  lenis, reduced, view: null,
 
   mount(container, via) {
     const ns = container.dataset.barbaNamespace;
     html.dataset.page = ns; // le fond continu du téléphone : l'accueil part du haut (logo), les autres pages juste après
 
     const ctx = {
-      container, gl, lenis, reduced, via, canHover, lightbox,
+      container, lenis, reduced, via, canHover, lightbox,
       go: (url, el) => barba.go(url, el),
     };
     const v = ns === "home" ? initHome(ctx) : ns === "category" ? initCategory(ctx) : initLegal(ctx);
     const offs = [magnetic(container), rollLinks(container), progress(container, lenis), specularButtons(container)];
     app.view = {
       intro: v.intro, ready: v.ready,
-      activateWorld: (i) => ctx.activateWorld && ctx.activateWorld(i),
-      destroy(opts) { offs.forEach((f) => f()); v.destroy(opts); },
+      destroy() { offs.forEach((f) => f()); v.destroy(); },
     };
     ScrollTrigger.refresh();
     solidHeader();
@@ -136,11 +113,10 @@ const app = {
 
   closeMenu() { films && films.clear(); },
 
-  unmount(container, opts) {
-    if (app.view) app.view.destroy(opts);
+  unmount(container) {
+    if (app.view) app.view.destroy();
     app.view = null;
     releaseMedia(container);
-    if (gl) gl.removePlanes(container);
     ScrollTrigger.getAll().forEach((st) => { if (st.trigger && container.contains(st.trigger)) st.kill(); });
     // Barba garde l'ancienne page dans le DOM jusqu'à la fin de l'entrée : on la sort du flux
     container.style.display = "none";
@@ -261,7 +237,7 @@ function jump(y) {
 }
 
 // accès de test uniquement : ?debug
-if (debug) window.__site = { app, lenis, gl, ScrollTrigger };
+if (debug) window.__site = { app, lenis, ScrollTrigger };
 
 /* ─── Navigation dans la page ─── */
 function scrollToHash(hash, immediate) {

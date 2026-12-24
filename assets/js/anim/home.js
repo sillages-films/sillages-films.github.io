@@ -1,26 +1,23 @@
 /*
- * Landing : triptyque et nom chromé ; au scroll, la caméra passe par l'ouverture du A du nom
- * et l'on entre dans la liste des univers (fond liquide). Puis showreel, défilements, contact.
+ * Accueil sur ordinateur : triptyque et nom ; au scroll, la caméra passe par l'ouverture du A du nom
+ * et l'on arrive sur les trois univers en bandes, qui jouent leur film (bands.js). Puis showreel, contact.
  */
-import { marquees, splitChars, fitFont } from "./ui.js?v=33";
-import { reveals, rollWord } from "./reveal.js?v=33";
+import { splitChars } from "./ui.js?v=33";
+import { reveals } from "./reveal.js?v=33";
 import { createName } from "./name.js?v=33";
-import { phonePortrait, playOnly } from "../media.js?v=33";
-import { initHomePhone } from "./phone.js?v=33";
+import { phonePortrait, playSlot } from "../media.js?v=33";
+import { initHomePhone, letters } from "./phone.js?v=33";
+import { wideBands, openFrom } from "./bands.js?v=33";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
 
 export function initHome(ctx) {
   if (phonePortrait.matches) return initHomePhone(ctx);
-  const { container: root, gl, reduced, canHover } = ctx;
+  const { container: root, reduced, canHover } = ctx;
   const offs = [];
   const splits = [];
-  let liquid = null;
-  const mouse = { x: 0.5, y: 0.5 };
   let name = null;
-  // téléphone tenu droit : l'accueil est le haut du fond continu (logo et nom dessinés dedans) ; ni film, ni nom chromé, ni traversée du A
-  const phone = phonePortrait.matches;
 
   const g = gsap.context(() => {
     /* ─── HERO ─── les trois films, le nom chromé ; au scroll, la traversée du A (voir plus bas) */
@@ -29,9 +26,6 @@ export function initHome(ctx) {
     const tagline = hero.querySelector(".hero__tagline");
     const labels = hero.querySelectorAll(".hero__label");
 
-    if (phone) {
-      // la liste des univers suit simplement l'accueil, sur le même fond
-    } else {
     // le nom chromé (voir name.js) ; le chrome se choisit dans config.js ou avec ?chrome=ardoise|neutre|froid|fort|miroir|doux|tube|aplat
     const key = new URLSearchParams(location.search).get("chrome") || window.SITE.nameChrome || "ardoise";
     name = createName(hero, hero.querySelector(".hero__mark"), key);
@@ -59,7 +53,11 @@ export function initHome(ctx) {
       ST.addEventListener("refreshInit", tuck);
       offs.push(() => { ST.removeEventListener("refreshInit", tuck); under.style.marginTop = ""; });
       const GATE = "+=90%";
-      ST.create({ trigger: hero, start: "top top", end: GATE, pin: under, pinSpacing: true });
+      const gate = ST.create({ trigger: hero, start: "top top", end: GATE, pin: under, pinSpacing: true });
+      // au clavier, atteindre une bande y amène la page, porte du A passée
+      const reach = (e) => { if (e.target.matches(":focus-visible")) ctx.lenis.scrollTo(gate.end, { immediate: true, force: true }); };
+      under.addEventListener("focusin", reach);
+      offs.push(() => under.removeEventListener("focusin", reach));
       const pz = gsap.timeline({ defaults: { ease: "none" } });
       pz.to([tagline, ...labels], { opacity: 0, duration: 0.12 }, 0)
         .to(name.cam, { c: 1, duration: 1, ease: "power2.inOut", onUpdate: name.draw }, 0)
@@ -90,67 +88,42 @@ export function initHome(ctx) {
       window.addEventListener("pointermove", onMove, { passive: true });
       offs.push(() => window.removeEventListener("pointermove", onMove));
     }
-    } // fin de l'accueil hors téléphone tenu droit
+    // chaque film de l'accueil ouvre son univers, comme les bandes
+    tri.querySelectorAll(".hero__panel").forEach((panel, i) => {
+      const go = () => { openFrom(null); ctx.go(window.SITE.categories[i].url); };
+      panel.addEventListener("click", go);
+      offs.push(() => panel.removeEventListener("click", go));
+    });
 
-    /* ─── UNIVERS ─── */
+    /* ─── UNIVERS : trois bandes, un seul film ─── */
     const worlds = root.querySelector(".worlds");
     const list = worlds.querySelector(".worlds__list");
-    const items = [...worlds.querySelectorAll(".world")];
-    const words = items.map((a) => a.querySelector(".world__word"));
-    const bgMedia = [...worlds.querySelectorAll(".worlds__bg .media")];
-    const labelsTxt = words.map(rollWord);
-    // une seule taille pour les trois mots, calée sur le plus long
-    const fit = () => list.style.setProperty("--world-fs", `${fitFont(labelsTxt, words[0].clientWidth, innerWidth * 0.155)}px`);
-    fit();
-    window.addEventListener("resize", fit);
-    offs.push(() => window.removeEventListener("resize", fit));
+    const words = [...list.querySelectorAll(".world__word")];
+    const names = words.map((w) => letters(w));
+    offs.push(() => words.forEach((w, i) => { w.textContent = names[i]; }));
+    const bands = wideBands(list, [...list.querySelectorAll(".world")]);
+    offs.push(() => bands.destroy());
 
-    // les mots montent quand la porte s'ouvre (la liste est déjà en place derrière le hero), ou à l'arrivée de la liste
-    // (position de scroll absolue : un déclencheur posé sur le hero épinglé serait décalé de toute la durée de l'épinglage)
-    const at = (fb) => (reduced || phone ? { trigger: list, start: fb } : { start: () => innerHeight * 0.62 });
-    gsap.from(words.map((w) => w.querySelectorAll(".ch")), {
-      yPercent: 110, duration: 1.5, ease: "expo.out", stagger: 0.03,
-      scrollTrigger: at("top 78%"),
-    });
-    gsap.from(items.map((a) => a.querySelector(".world__desc")), {
-      opacity: 0, y: 16, duration: 1.2, ease: "expo.out", stagger: 0.06,
-      scrollTrigger: at("top 75%"),
-    });
-
-    if (gl) liquid = gl.createLiquid(worlds, bgMedia.map((m) => m._slot));
-
-    const activate = (i) => {
-      items.forEach((a, j) => a.classList.toggle("is-active", j === i));
-      list.classList.toggle("has-active", i >= 0);
-      playOnly(bgMedia.map((m) => m._slot), i);
-      if (gl) gl.liquidTo(i);
-      else bgMedia.forEach((m, j) => gsap.to(m, { opacity: j === i ? 1 : 0, scale: j === i ? 1 : 1.04, duration: 1.2, ease: "expo.out", overwrite: true }));
+    /* ─── Un seul film à la fois : le triptyque, puis les bandes, puis le showreel ─── */
+    const reelBox = root.querySelector(".reel"), reelSlot = reelBox.querySelector(".media")._slot;
+    let turn = "";
+    const direct = () => {
+      if (document.documentElement.classList.contains("has-films-menu")) { turn = ""; return; } // le menu joue le sien
+      const H = innerHeight, w = worlds.getBoundingClientRect(), r = reelBox.getBoundingClientRect();
+      const inside = reduced ? w.top < H * 0.5 : scrollY > H * 0.5; // la porte du A est presque passée
+      if (scrollY > H * 0.05) bands.load();
+      if (w.bottom < H * 2) reelSlot.load();
+      const now = !inside ? "tri" : w.bottom > H * 0.45 ? "bands" : r.bottom > 0 ? "reel" : "none";
+      if (now === turn) return;
+      turn = now;
+      list.classList.toggle("is-on", now !== "tri");
+      tri._trio && tri._trio.hold(now !== "tri");
+      bands.play(now === "bands");
+      if (!reduced) playSlot(reelSlot, now === "reel");
     };
-    ctx.activateWorld = activate;
-
-    if (canHover) {
-      items.forEach((a, i) => a.addEventListener("pointerenter", () => activate(i)));
-      list.addEventListener("pointerleave", () => activate(-1));
-      if (liquid) {
-        const mx = gsap.quickTo(mouse, "x", { duration: 1.1, ease: "power3.out" });
-        const my = gsap.quickTo(mouse, "y", { duration: 1.1, ease: "power3.out" });
-        const onMove = (e) => { mx(e.clientX / innerWidth); my(1 - e.clientY / innerHeight); };
-        worlds.addEventListener("pointermove", onMove);
-        const sync = () => liquid.u && !liquid.locked && liquid.u.uMouse.value.set(mouse.x, mouse.y);
-        gsap.ticker.add(sync);
-        offs.push(() => gsap.ticker.remove(sync));
-      }
-    } else {
-      // écrans tactiles (pas de survol) : tant que la liste est à l'écran, les trois univers passent tour à tour derrière elle
-      let timer = 0, k = -1;
-      const step = () => { k = (k + 1) % items.length; activate(k); };
-      const io = new IntersectionObserver(([e]) => {
-        if (e.isIntersecting && !timer) { step(); timer = setInterval(step, 2600); }
-        if (!e.isIntersecting && timer) { clearInterval(timer); timer = 0; k = -1; activate(-1); }
-      }, { threshold: 0.35 });
-      io.observe(list);
-      offs.push(() => { io.disconnect(); clearInterval(timer); });
-    }
+    direct();
+    gsap.ticker.add(direct);
+    offs.push(() => gsap.ticker.remove(direct));
 
     /* ─── SHOWREEL ─── */
     const reel = root.querySelector(".reel");
@@ -180,15 +153,10 @@ export function initHome(ctx) {
     reveals(root, splits);
   }, root);
 
-  if (!reduced) offs.push(marquees(root));
-
   /** Entrée du hero : le nom chromé s'ouvre du centre et la lumière le traverse ; la phrase et les légendes se posent. */
   function intro(first) {
-    if (phone) return gsap.timeline();
     const hero = root.querySelector(".hero");
     const tri = hero.querySelector(".hero__tri");
-    const solo = hero.querySelector(".hero__solo video");
-    if (solo) solo.currentTime = 0; // téléphone : le film commence sur le yacht quand l'accueil apparaît
     const tl = gsap.timeline();
     if (!reduced && name) {
       tl.fromTo(name.open, { h: 0 }, { h: name.full, duration: 1.6, ease: "expo.inOut", onUpdate: name.draw }, first ? 0.3 : 0.4)
@@ -204,11 +172,10 @@ export function initHome(ctx) {
     return tl;
   }
 
-  function destroy({ keepLiquid = false } = {}) {
+  function destroy() {
     offs.forEach((f) => f());
     splits.forEach((s) => s.revert());
     g.revert();
-    if (gl && !keepLiquid) gl.destroyLiquid();
   }
 
   return { intro, destroy };
