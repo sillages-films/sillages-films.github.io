@@ -5,6 +5,8 @@
  * s'avance et les autres s'effacent. Toucher un univers ouvre sa page.
  * Se ferme en touchant « Films » de nouveau, en touchant le voile, avec Échap ou en choisissant un univers.
  */
+import { pushOverlay, popOverlay } from "./overlay.js?v=29";
+
 const gsap = window.gsap;
 
 const WORLDS = [
@@ -83,11 +85,14 @@ export function filmsMenu({ header, lenis, reduced }) {
     // au clavier, on entre dans le menu ; à la souris ou au doigt, rien n'est présélectionné
     if (byKeyboard) items[0].focus({ preventScroll: true });
     document.addEventListener("keydown", onKey);
+    pushOverlay(() => hide());
   }
 
+  /** Referme le menu ; résolu dès que l'on peut naviguer. */
   function hide({ focus = false } = {}) {
-    if (!open) return;
+    if (!open) return Promise.resolve();
     open = false;
+    const ready = popOverlay();
     document.documentElement.classList.remove("has-films-menu");
     toggle.setAttribute("aria-expanded", "false");
     document.removeEventListener("keydown", onKey);
@@ -99,6 +104,7 @@ export function filmsMenu({ header, lenis, reduced }) {
       .to(hint, { opacity: 0, duration: 0.2 }, 0);
     tl.to(veil, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 0.12);
     if (focus) toggle.focus({ preventScroll: true });
+    return ready;
   }
 
   function onKey(e) {
@@ -117,11 +123,16 @@ export function filmsMenu({ header, lenis, reduced }) {
   });
   // toucher le voile, ou à côté des tirages, referme
   menu.addEventListener("click", (e) => { if (!e.target.closest(".films-menu__item")) hide(); });
-  items.forEach((a) => a.addEventListener("click", (e) => {
-    if (a.classList.contains("is-current")) e.preventDefault(); // déjà sur cette page : on referme simplement
-    hide();
-  }));
-  window.addEventListener("popstate", () => hide());
+  // un lien du menu ou de l'en-tête, menu ouvert : le menu se referme d'abord, puis le lien agit
+  window.addEventListener("click", (e) => {
+    if (!open || e.metaKey || e.ctrlKey) return;
+    const a = e.target.closest && e.target.closest(".films-menu__item, .header a[href]");
+    if (!a || a === toggle) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const here = a.classList.contains("is-current"); // déjà sur cette page : on referme simplement
+    hide().then(() => { if (!here) a.click(); });
+  }, true);
 
   return { hide };
 }

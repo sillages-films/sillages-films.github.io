@@ -115,6 +115,12 @@ const app = {
     container.style.display = "none";
   },
 
+  /** Retour ou suivant du navigateur : la page revient là où on l'avait laissée. */
+  recall(next, trigger) {
+    app.recalled = /^(back|forward|popstate)$/.test(String(trigger));
+    if (app.recalled) jump(places[pathOf(next.url.path)] || 0);
+  },
+
   async first(container) {
     await document.fonts.ready;
     applyI18n(document, initialLang());
@@ -128,7 +134,7 @@ const app = {
       html.classList.add("is-loaded");
       app.view.intro && app.view.intro(true);
       gsap.fromTo(document.body, { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.out", clearProps: "opacity" });
-      scrollToHash(location.hash, true);
+      settle();
       return;
     }
     await runLoader({
@@ -137,9 +143,16 @@ const app = {
         app.view.intro && app.view.intro(true);
       },
     });
-    scrollToHash(location.hash, true);
+    settle();
   },
 };
+
+/** Position de départ : celle d'avant un rechargement, sinon l'ancre de l'adresse. */
+function settle() {
+  const nav = performance.getEntriesByType("navigation")[0];
+  const y = places[pathOf(location.pathname)];
+  if (nav && nav.type === "reload" && y) jump(y); else scrollToHash(location.hash, true);
+}
 
 /** Attend le premier panneau du fond continu (au plus 2,5 s). */
 function firstTile() {
@@ -147,8 +160,28 @@ function firstTile() {
   img.src = "assets/brand/fond-mobile/fond-1.webp"; // le même fichier que dans style.css (fond continu)
   return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
 }
-// passer du téléphone tenu droit à un autre format (ou l'inverse) change la mise en page : on recharge
-phonePortrait.addEventListener("change", () => location.reload());
+// un téléphone garde la même mise en page dans les deux sens. Une tablette ou une fenêtre qui change de format
+// recharge la page, à la même hauteur, et jamais pendant un film
+phonePortrait.addEventListener("change", function reload() {
+  if (lightbox.isOpen()) { setTimeout(reload, 500); return; }
+  location.reload();
+});
+
+/* ─── Mémoire des positions : revenir en arrière ou recharger ramène au même endroit ─── */
+const KEY = "sillages:positions";
+let places = {};
+try { places = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) {}
+const pathOf = (p) => p.replace(/index\.html$/, "");
+function remember(path = location.pathname) {
+  places[pathOf(path)] = Math.round(scrollY);
+  try { sessionStorage.setItem(KEY, JSON.stringify(places)); } catch (e) {}
+}
+window.addEventListener("pagehide", () => remember());
+function jump(y) {
+  ScrollTrigger.refresh();
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+  window.scrollTo(0, y);
+}
 
 // accès de test uniquement : ?debug
 if (debug) window.__site = { app, lenis, gl, ScrollTrigger };
@@ -225,10 +258,13 @@ barba.hooks.beforeEnter(({ next }) => {
 barba.hooks.after(({ next }) => {
   ScrollTrigger.refresh();
   lenis && lenis.start();
-  scrollToHash(location.hash);
+  if (!app.recalled) scrollToHash(location.hash);
+  app.recalled = false;
   void next;
 });
 
+barba.hooks.beforeLeave(({ current }) => remember(current.url.path || location.pathname));
+html.classList.add("is-js"); // tout est prêt : le secours de style.css n'a plus lieu d'être
 barba.init({
   preventRunning: true,
   timeout: 8000,

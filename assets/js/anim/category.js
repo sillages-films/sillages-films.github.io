@@ -133,21 +133,13 @@ export function initCategory(ctx) {
 
     /* ─── UNIVERS SUIVANT ─── */
     const next = root.querySelector(".c-next");
-    const link = next.querySelector("[data-next]");
     const nword = next.querySelector(".c-next__word");
     const nmedia = next.querySelector(".c-next__media");
-    let fired = false;
     const nt = gsap.timeline({ defaults: { ease: "none" } });
     nt.fromTo(nword, { scale: 0.3 }, { scale: 1.12, duration: 1 }, 0)
       .fromTo(nmedia, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 1 }, 0);
     ST.create({
-      trigger: next, start: "top top", end: "bottom bottom", scrub: 0.6, animation: nt,
-      onUpdate: (self) => {
-        if (!fired && self.progress > 0.985 && self.direction > 0) {
-          fired = true;
-          ctx.go(link.getAttribute("href"), link);
-        }
-      },
+      trigger: next, start: "top top", end: "bottom bottom", scrub: 0.6, animation: nt, // l'univers suivant ne s'ouvre qu'au toucher
     });
 
     reveals(root, splits);

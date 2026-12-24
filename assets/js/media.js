@@ -281,7 +281,7 @@ export function filmReel(cat) {
 }
 
 /** Téléphone tenu droit (version mobile verticale) : fond continu, accueil sans film, sans « About us ». */
-export const phonePortrait = matchMedia("(max-width: 900px) and (orientation: portrait)");
+export const phonePortrait = matchMedia("(max-width: 900px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse)");
 
 /* ─── Création des emplacements ─── */
 

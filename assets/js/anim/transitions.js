@@ -125,9 +125,10 @@ export function transitions(app) {
         app.unmount(current.container, { keepLiquid: true });
         app.pending = { clone, hold, video: L ? L.slots[i] && L.slots[i].source : hold && hold.media._clone };
       },
-      async enter({ next }) {
+      async enter({ next, trigger }) {
         toTop();
         app.mount(next.container, "world");
+        app.recall(next, trigger);
         const p = app.pending || {};
         syncHero(next, p.video);
         await heroArrival(app, next, { fadeOut: [p.clone, p.hold && p.hold.box].filter(Boolean) });
@@ -151,9 +152,10 @@ export function transitions(app) {
         app.unmount(current.container);
         app.pending = { hold, video: hold && hold.media._clone };
       },
-      async enter({ next }) {
+      async enter({ next, trigger }) {
         toTop();
         app.mount(next.container, "world");
+        app.recall(next, trigger);
         const p = app.pending || {};
         syncHero(next, p.video);
         await heroArrival(app, next, { fadeOut: [p.hold && p.hold.box].filter(Boolean) });
@@ -171,9 +173,10 @@ export function transitions(app) {
         await bands.cover(reduced);
         app.unmount(current.container);
       },
-      async enter({ next }) {
+      async enter({ next, trigger }) {
         toTop();
         app.mount(next.container, "bands");
+        app.recall(next, trigger);
         const r = bands.reveal(reduced);
         gsap.delayedCall(reduced ? 0 : 0.35, () => app.view.intro && app.view.intro(false));
         await r;

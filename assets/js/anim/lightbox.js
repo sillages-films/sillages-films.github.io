@@ -2,6 +2,8 @@
 import { cloneSlot } from "../media.js?v=29";
 import { t } from "../i18n.js?v=29";
 
+import { pushOverlay, popOverlay } from "./overlay.js?v=29";
+
 const gsap = window.gsap;
 
 export function createLightbox({ lenis }) {
@@ -15,6 +17,9 @@ export function createLightbox({ lenis }) {
   const btnPrev = box.querySelector('[data-lb="prev"]');
   const btnNext = box.querySelector('[data-lb="next"]');
   const btnClose = box.querySelector('[data-lb="close"]');
+  const missing = document.createElement("p");
+  missing.className = "lightbox__missing"; missing.hidden = true; missing.setAttribute("role", "status");
+  stage.append(missing);
   let list = [], idx = 0, from = null, release = null, isOpen = false, busy = false, lastFocus = null;
 
   function labels() {
@@ -23,17 +28,26 @@ export function createLightbox({ lenis }) {
     btnClose.textContent = t("lightbox.close") || "Close";
   }
 
+  /** Le cadre épouse le format du média et tient dans l'écran, dans les deux sens du téléphone. */
+  function size() {
+    const [rw, rh] = (list[idx].ratio || "16:9").split(":").map(Number);
+    const phone = innerWidth <= 900 || innerHeight <= 500;
+    const w = Math.min(innerWidth * (phone ? 1 : 0.86), (innerHeight - (phone ? 2 * 72 : innerHeight * 0.22)) * (rw / rh));
+    stage.style.width = `${Math.round(w)}px`;
+    mediaEl.style.aspectRatio = `${rw} / ${rh}`;
+  }
+  window.addEventListener("resize", () => { if (isOpen && !busy) size(); });
+
   function render(i) {
     idx = (i + list.length) % list.length;
     if (release) release();
     const slot = list[idx];
-    // le cadre épouse le format du média et tient dans l'écran
-    const [rw, rh] = (slot.ratio || "16:9").split(":").map(Number);
-    const r = rw / rh;
-    const w = Math.min(innerWidth * 0.86, innerHeight * 0.78 * r);
-    stage.style.width = `${Math.round(w)}px`;
-    mediaEl.style.aspectRatio = `${rw} / ${rh}`;
+    size();
+    missing.hidden = true;
     release = cloneSlot(slot, mediaEl, { sound: true });
+    // film ou photo qui ne se charge pas : on le dit, au lieu d'un cadre vide
+    const n = mediaEl._clone;
+    n && n.addEventListener("error", () => { if (n === mediaEl._clone) { missing.textContent = t("lightbox.missing"); missing.hidden = false; } });
     const multi = list.length > 1;
     btnPrev.style.visibility = btnNext.style.visibility = multi ? "" : "hidden";
   }
@@ -61,11 +75,13 @@ export function createLightbox({ lenis }) {
       .fromTo(stage, { ...f, transformOrigin: "0 0" }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 1.15, ease: "expo.inOut" }, 0)
       .fromTo(ui, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 0.7);
     btnClose.focus({ preventScroll: true });
+    pushOverlay(close);
   }
 
   function close() {
     if (!isOpen || busy) return;
     busy = true;
+    popOverlay();
     const r = from.getBoundingClientRect();
     const onScreen = r.bottom > 0 && r.top < innerHeight;
     const tl = gsap.timeline({
@@ -109,6 +125,14 @@ export function createLightbox({ lenis }) {
     if (e.key === "Escape") close();
     if (e.key === "ArrowRight") go(1);
     if (e.key === "ArrowLeft") go(-1);
+    if (e.key === "Tab") {
+      // le clavier reste dans le film
+      const b = [btnPrev, btnNext, btnClose].filter((x) => x.style.visibility !== "hidden");
+      const at = b.indexOf(document.activeElement);
+      e.preventDefault();
+      b[(at + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus({ preventScroll: true });
+    }
+    if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); const v = mediaEl.querySelector("video"); v && v.click(); }
   });
   let sx = null;
   stage.addEventListener("pointerdown", (e) => (sx = e.clientX));

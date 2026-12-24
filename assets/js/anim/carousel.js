@@ -401,14 +401,14 @@ export function createCarousel(root, films, onOpen) {
     if (e.pointerType === "mouse") { state.hover = false; state.pointer.inside = false; state.hoverIndex = -1; syncPreview(); }
     wake();
   };
-  // toucher une carte la ramène de face ; toucher la carte déjà de face ouvre son film
+  // toucher une carte, de face ou de côté, ouvre son film
   const onClick = (e) => {
     if (state.suppressClick) { state.suppressClick = false; return; }
     const card = e.target.closest?.("[data-cc-index]");
     if (!card) return;
     const index = Number(card.dataset.ccIndex);
-    if (index === state.active) open(index);
-    else focusIndex(index);
+    if (index !== state.active) focusIndex(index);
+    open(index);
   };
   const onKey = (e) => {
     if (e.key === "ArrowRight") stepBy(1);

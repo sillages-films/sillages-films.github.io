@@ -213,6 +213,7 @@ window.SITE = {
       "lightbox.prev": "Prev",
       "lightbox.next": "Next",
       "lightbox.close": "Close",
+      "lightbox.missing": "This film is unavailable right now",
     },
 
     fr: {
@@ -284,6 +285,7 @@ window.SITE = {
       "lightbox.prev": "Préc.",
       "lightbox.next": "Suiv.",
       "lightbox.close": "Fermer",
+      "lightbox.missing": "Ce film est indisponible pour le moment",
     },
   },
 };

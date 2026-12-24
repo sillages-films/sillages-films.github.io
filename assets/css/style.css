@@ -456,7 +456,7 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
 .legal__back { margin-top: 6vh; }
 
 /* ═══════════ RESPONSIVE ═══════════ */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
   :root { --header-h: 84px; }
   /* téléphone : le menu reste visible, plus serré, entre le monogramme et la langue */
   .header { grid-template-columns: auto 1fr auto; gap: 12px; }
@@ -510,7 +510,7 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
    (assets/brand/fond-mobile/, 16 px de recouvrement pour qu'aucun raccord ne se voie) posés bout à bout sur le body.
    Le premier panneau est l'accueil : le logo et le nom y sont dessinés. Les autres pages commencent au deuxième.
    Pour les pages plus longues que l'image, elle continue en miroir (panneaux 7 à 11), puis en boucle. */
-@media (max-width: 900px) and (orientation: portrait) {
+@media (max-width: 900px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse) {
   :root {
     --tile: 177.7778vw;        /* un panneau : 2560 / 1440 de la largeur */
     --shift: calc(var(--tile) * -1);
@@ -676,7 +676,7 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
 /* menu ouvert : l'en-tête n'a plus son fond, il flotte sur le voile ; « Films » reste allumé, les autres liens s'effacent */
 html.has-films-menu .header::before { opacity: 0; }
 html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .header__tools { opacity: 0.4; transition: opacity 0.4s; }
-@media (max-width: 900px) and (orientation: portrait) {
+@media (max-width: 900px) and (orientation: portrait), (max-height: 500px) and (pointer: coarse) {
   /* le texte des liens de l'en-tête ne roule pas sur un écran tactile : un seul exemplaire */
   .header__nav .link-roll { height: auto; overflow: visible; }
   .header__nav .link-roll > span:last-child { display: none; }
@@ -708,4 +708,12 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .btn-wa.specular-button:focus-visible { outline: 2px solid color-mix(in srgb, #f5f5f5 55%, transparent); outline-offset: 3px; }
 .specular-button__light { position: absolute; inset: -24px; z-index: 1; display: block; width: calc(100% + 48px); height: calc(100% + 48px); max-width: none; pointer-events: none; }
 .specular-button__label { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: inherit; }
-@media (max-width: 900px) { .btn-wa.specular-button { padding: 18px 30px; } }
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) { .btn-wa.specular-button { padding: 18px 30px; } }
+
+/* ═══════════ SECOURS ═══════════ */
+/* si le script ne démarre pas (`is-js` jamais posé par app.js), l'ouverture s'efface seule et la page reste lisible */
+html:not(.is-js) .loader { animation: secours 0.6s ease-out 5s forwards; }
+@keyframes secours { to { opacity: 0; visibility: hidden; } }
+.lightbox__missing { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: rgba(14, 17, 20, 0.7); color: var(--fg); }
+.lightbox__missing[hidden] { display: none; }
+.reel__hint { min-width: 48px; min-height: 48px; cursor: pointer; }
