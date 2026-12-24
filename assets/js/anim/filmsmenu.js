@@ -3,11 +3,13 @@
  * s'étagent en profondeur, comme des tirages posés l'un derrière l'autre : le plus proche en bas
  * à gauche, les suivants qui s'éloignent vers le haut et la droite. Au survol, l'univers visé
  * s'avance et les autres s'effacent. Toucher un univers ouvre sa page.
+ * Téléphone : trois bandes plein écran, qui jouent le même film que les trois univers de l'accueil.
  * Se ferme en touchant « Films » de nouveau, en touchant le voile, avec Échap ou en choisissant un univers.
  */
-import { phonePortrait } from "../media.js?v=31";
+import { phonePortrait, versioned } from "../media.js?v=31";
 import { t } from "../i18n.js?v=31";
 import { pushOverlay, popOverlay } from "./overlay.js?v=31";
+import { bandFilms } from "./phone.js?v=31";
 
 const gsap = window.gsap;
 
@@ -21,9 +23,10 @@ export function filmsMenu({ header, lenis, reduced }) {
   const toggle = header.querySelector('.header__nav a[data-i18n="nav.work"]');
   if (!toggle) return null;
 
+  const phone = phonePortrait.matches;
   const poster = (id) => {
     const h = SITE.media[id] && SITE.media[id].hero;
-    const src = phonePortrait.matches ? SITE.media.phone.menu[id] : h && typeof h === "object" ? h.poster : "";
+    const src = h && typeof h === "object" ? h.poster : "";
     return src ? `${src}${SITE.version ? `?v=${SITE.version}` : ""}` : "";
   };
 
@@ -36,7 +39,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     <ul class="films-menu__stage">${WORLDS.map((w) => `
       <li class="films-menu__slot">
         <a class="films-menu__item" href="${w.url}">
-          <span class="films-menu__thumb"><img src="${poster(w.id)}" alt="" decoding="async"></span>
+          <span class="films-menu__thumb">${phone ? "<canvas></canvas>" : `<img src="${poster(w.id)}" alt="" decoding="async">`}</span>
           <span class="films-menu__name" data-i18n="cat.${w.id}"></span>
           <span class="films-menu__desc" data-i18n="list.${w.id}"></span>
         </a>
@@ -51,10 +54,32 @@ export function filmsMenu({ header, lenis, reduced }) {
 
   const veil = menu.querySelector(".films-menu__veil");
   const items = [...menu.querySelectorAll(".films-menu__item")];
-  const thumbs = menu.querySelectorAll(".films-menu__thumb img");
+  const thumbs = menu.querySelectorAll(".films-menu__thumb > *");
   const hint = menu.querySelector(".films-menu__hint");
   let open = false, tl = null;
-  const phone = phonePortrait.matches;
+  // téléphone : l'image fixe du film est prête d'avance, le film ne se charge qu'à l'ouverture du menu
+  if (phone) new Image().src = versioned(SITE.media.phone.bands.poster);
+  let film = null, waiting = [];
+  const fit = () => film && film.fit();
+  const playFilm = () => {
+    if (!phone) return;
+    if (!film) {
+      waiting = [...document.querySelectorAll("video")].filter((v) => !v.paused);
+      waiting.forEach((v) => v.pause());
+      film = bandFilms(menu, [...thumbs], true);
+      window.addEventListener("resize", fit);
+    }
+    film.fit();
+    film.play(true);
+  };
+  /** `resume` : la page est toujours là dessous, ses films reprennent. */
+  const stopFilm = (resume) => {
+    if (!film) return;
+    film.destroy(); film = null;
+    window.removeEventListener("resize", fit);
+    if (resume) waiting.forEach((v) => v.isConnected && v.play().catch(() => {}));
+    waiting = [];
+  };
   // téléphone : pendant que le menu est ouvert, « Films » devient « Fermer »
   const label = (key) => {
     if (!phone) return;
@@ -79,6 +104,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     menu.hidden = false;
     document.documentElement.classList.add("has-films-menu");
     toggle.setAttribute("aria-expanded", "true");
+    playFilm();
     lenis && lenis.stop();
     tl && tl.kill();
     tl = gsap.timeline();
@@ -116,7 +142,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     document.removeEventListener("keydown", onKey);
     lenis && lenis.start();
     tl && tl.kill();
-    tl = gsap.timeline({ onComplete: () => { menu.hidden = true; gsap.set([...items, hint, veil], { clearProps: "all" }); } });
+    tl = gsap.timeline({ onComplete: () => { menu.hidden = true; stopFilm(true); gsap.set([...items, hint, veil], { clearProps: "all" }); } });
     if (reduced) tl.to([...items, hint], { opacity: 0, duration: 0.2 }, 0);
     else if (phone) tl.to(items, { clipPath: "inset(50% 0% 50% 0%)", duration: 0.35, ease: "power3.in" }, 0);
     else tl.to(items, { opacity: 0, z: -320, x: 60, duration: 0.4, ease: "power3.in", stagger: { each: 0.04, from: "end" } }, 0)
@@ -132,6 +158,7 @@ export function filmsMenu({ header, lenis, reduced }) {
     open = false;
     tl && tl.kill();
     menu.hidden = true;
+    stopFilm(false);
     gsap.set([...items, ...thumbs, hint, veil], { clearProps: "all" });
     document.documentElement.classList.remove("has-films-menu");
     toggle.setAttribute("aria-expanded", "false");

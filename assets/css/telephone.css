@@ -184,7 +184,6 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 .films-menu__slot:nth-child(1) { top: 0; left: 0; width: 100%; height: calc(var(--s) + var(--over)); }
 .films-menu__slot:nth-child(2) { top: calc(var(--over) + var(--s)); left: 0; width: 100%; }
 .films-menu__slot:nth-child(3) { top: calc(var(--over) + var(--s) * 2); left: 0; width: 100%; }
-.films-menu__slot:nth-child(1) img { object-position: 62% 50%; }
 .films-menu__item { position: absolute; inset: 0; pointer-events: auto; }
 .films-menu__thumb { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
 .films-menu__thumb::after { background: linear-gradient(rgba(var(--night), 0) 40%, rgba(var(--night), 0.78)); }

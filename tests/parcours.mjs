@@ -58,6 +58,8 @@ const T = {
   "2 menu films": async () => {
     await page("index.html", TEL, async (p) => {
       await p.tap(FILMS); ok(await p.until(MENU, 1500), "le menu ne s'ouvre pas"); await sleep(1400);
+      const vus = `(() => { const v = document.querySelector(".films-menu video"); return !!v && !v.paused && v.currentTime > 0.2 && [...document.querySelectorAll("video")].every((x) => x === v || x.paused); })()`;
+      ok(await p.until(vus, 4000), "menu ouvert : le film des trois univers ne joue pas, ou pas seul");
       await p.tap(`.films-menu__item[href="auto.html"]`);
       ok(await p.until(`${PATH} === "/auto.html" && !(${MENU})`), "choisir un univers ne l'ouvre pas");
     });

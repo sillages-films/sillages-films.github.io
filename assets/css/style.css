@@ -569,7 +569,7 @@ html[lang="fr"] [data-lang-block="en"], html[lang="en"] [data-lang-block="fr"] {
 .films-menu__slot:nth-child(3) { --x: 29vw; --y: -11vh; --z: -300px; z-index: 1; }
 .films-menu__item { position: relative; display: block; color: var(--fg); outline: none; -webkit-tap-highlight-color: transparent; }
 .films-menu__thumb { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #16191c; }
-.films-menu__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.films-menu__thumb > :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* le nom se lit dans le haut du tirage, la seule partie qu'aucun autre ne recouvre */
 .films-menu__thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 9, 10, 0.55), transparent 42%); pointer-events: none; }
 .films-menu__name {

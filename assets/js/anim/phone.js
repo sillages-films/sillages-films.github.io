@@ -24,11 +24,11 @@ export function letters(el) {
 }
 
 /**
- * Les trois bandes de l'accueil : un seul film à trois étages, découpé dans trois canvas. Le téléphone ne lit
+ * Les trois bandes de l'accueil et du menu Films (`inMenu`) : un seul film à trois étages, découpé dans trois canvas. Le téléphone ne lit
  * qu'une vidéo, et les trois univers bougent ensemble.
  */
 const TIERS = [{ y: 0, h: 900, fx: 0.5 }, { y: 900, h: 720, fx: 0.5 }, { y: 1620, h: 720, fx: 0.5 }];
-function bandFilms(list, canvases) {
+export function bandFilms(list, canvases, inMenu = false) {
   const { src, poster } = SITE.media.phone.bands;
   const v = document.createElement("video"), img = new Image();
   v.className = "hero__source";
@@ -50,7 +50,9 @@ function bandFilms(list, canvases) {
   const next = () => { asked = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(frame) : setTimeout(frame, 33); };
   const frame = () => { asked = 0; if (!alive) return; paint(); if (!v.paused) next(); };
   const onPlay = () => { if (!asked) next(); };
-  const start = () => { if (alive && wanted && v.paused) v.play().catch(() => {}); }; // refusé (économie d'énergie) : l'image fixe reste
+  // menu Films ouvert : son film joue seul, celui de la page attend dessous
+  const covered = () => !inMenu && document.documentElement.classList.contains("has-films-menu");
+  const start = () => { if (alive && wanted && v.paused && !covered()) v.play().catch(() => {}); }; // refusé (économie d'énergie) : l'image fixe reste
   v.addEventListener("playing", onPlay);
   img.onload = paint;
   img.src = versioned(poster);

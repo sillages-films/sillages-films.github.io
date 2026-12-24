@@ -426,6 +426,7 @@ function unlockOnTouch() {
   if (unlocked) return;
   unlocked = true;
   const go = () => {
+    if (document.documentElement.classList.contains("has-films-menu")) return; // la page attend sous le menu
     document.querySelectorAll(".media video").forEach((v) => {
       const s = v.parentElement && v.parentElement._slot;
       if (s && s.inView && !s.wait && (s.role !== "film" || s.autoInView) && v.paused) v.play().catch(() => {});
