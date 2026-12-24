@@ -6,10 +6,10 @@
  * Téléphone : trois bandes plein écran, qui jouent le même film que les trois univers de l'accueil.
  * Se ferme en touchant « Films » de nouveau, en touchant le voile, avec Échap ou en choisissant un univers.
  */
-import { phonePortrait, versioned } from "../media.js?v=31";
-import { t } from "../i18n.js?v=31";
-import { pushOverlay, popOverlay } from "./overlay.js?v=31";
-import { bandFilms } from "./phone.js?v=31";
+import { phonePortrait, versioned } from "../media.js?v=32";
+import { t } from "../i18n.js?v=32";
+import { pushOverlay, popOverlay } from "./overlay.js?v=32";
+import { bandFilms } from "./phone.js?v=32";
 
 const gsap = window.gsap;
 

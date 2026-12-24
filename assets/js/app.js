@@ -1,17 +1,17 @@
 /*
  * Point d'entrée : scroll fluide, scène WebGL, langue, thème, navigation Barba et vues.
  */
-import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=31";
-import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=31";
-import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=31";
-import { filmsMenu } from "./anim/filmsmenu.js?v=31";
-import { specularButtons } from "./anim/specular.js?v=31";
-import { runLoader } from "./anim/preloader.js?v=31";
-import { initHome } from "./anim/home.js?v=31";
-import { initCategory } from "./anim/category.js?v=31";
-import { initLegal } from "./anim/legal.js?v=31";
-import { createLightbox } from "./anim/lightbox.js?v=31";
-import { transitions, bands } from "./anim/transitions.js?v=31";
+import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=32";
+import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=32";
+import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=32";
+import { filmsMenu } from "./anim/filmsmenu.js?v=32";
+import { specularButtons } from "./anim/specular.js?v=32";
+import { runLoader } from "./anim/preloader.js?v=32";
+import { initHome } from "./anim/home.js?v=32";
+import { initCategory } from "./anim/category.js?v=32";
+import { initLegal } from "./anim/legal.js?v=32";
+import { createLightbox } from "./anim/lightbox.js?v=32";
+import { transitions, bands } from "./anim/transitions.js?v=32";
 
 const { gsap, ScrollTrigger, SplitText, Flip, CustomEase, Lenis, barba } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase);
@@ -50,7 +50,7 @@ gsap.ticker.lagSmoothing(0);
 let gl = null;
 if (useGL) {
   try {
-    const { GL } = await import("./gl/scene.js?v=31");
+    const { GL } = await import("./gl/scene.js?v=32");
     gl = new GL(document.querySelector("canvas.gl"));
     html.classList.add("gl-on");
   } catch (e) {
