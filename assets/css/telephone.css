@@ -142,16 +142,14 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 /* ─── Films, photos, contact ─── */
 .c-work { padding: calc(var(--over) + 34px) var(--gutter) 40px; }
 .c-work__head { margin-bottom: 20px; }
-.c-work__head .overline, .c-contact .overline, .contact .overline { display: none; }
+.c-work__head .overline { display: none; }
 .c-work__title { margin: 0; font-size: clamp(34px, 10.5vw, 48px); }
 .films__title { font-size: 13px; letter-spacing: 0.14em; margin-top: 6px; }
 .stills { margin-top: 64px; --sg: 6px; margin-inline: calc(var(--gutter) * -1); }
 .stills__head { padding: 0 var(--gutter); margin-bottom: 18px; }
 .stills__head .overline { font-size: 13px; letter-spacing: 0.14em; color: var(--fg); }
-.contact, .c-contact { overflow-x: clip; background: none; padding: calc(var(--over) + 34px) var(--gutter) 96px; gap: 26px; align-items: stretch; text-align: left; }
-.contact__body { max-width: none; margin: 0; align-items: stretch; text-align: left; gap: 26px; }
-.contact__title, .c-contact__title { font-size: clamp(30px, 9vw, 42px); line-height: 1.12; text-wrap: balance; }
-.btn-wa.specular-button { min-height: 64px; padding: 18px 20px; font-size: 13px; margin-top: 0; }
+/* la partie contact du site en ligne, à l'identique (choix de Valentin) : mise en page de style.css, sans l'ardoise */
+.contact, .c-contact { overflow-x: clip; background: none; }
 
 /* ─── Univers suivant ─── */
 .c-next { height: calc(var(--sill) * 0.86); overflow: hidden; }
@@ -162,10 +160,10 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 .c-next__word { font-size: var(--next-fs, 15vw); }
 
 /* ─── Pied de page : les trois liens sur une ligne, la signature juste dessous ─── */
-.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 12px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 11px; letter-spacing: 0.07em; text-align: left; }
-.footer__links, .footer__social { display: flex; flex-wrap: wrap; justify-self: auto; gap: 0 20px; margin: 0; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 12px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 11px; letter-spacing: 0.07em; justify-content: center; text-align: center; }
+.footer__links, .footer__social { display: flex; flex-wrap: wrap; justify-content: center; justify-self: auto; gap: 0 20px; margin: 0; }
 .footer > :not(.footer__links):not(.footer__social) { order: 3; width: 100%; color: var(--fg-2); }
-.footer a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; color: var(--fg); }
+.footer a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; color: var(--fg-2); }
 .footer .link-roll, .header .link-roll { height: 48px; overflow: visible; line-height: 1.4; }
 .link-roll > span:last-child { display: none; }
 

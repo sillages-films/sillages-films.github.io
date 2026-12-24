@@ -188,18 +188,31 @@ function metal() {
   }
   const tile = (innerWidth * 2560) / 1440, H = wrap.offsetHeight, start = html.dataset.page === "home" && innerHeight > innerWidth ? 0 : 1; // couché : le logo est dessiné en CSS
   fond.style.height = `${H}px`;
-  const n = Math.ceil(H / tile);
+  // accueil : sous le showreel, le métal reprend là où il tombe sur le site en ligne (4,643 panneaux au-dessus du contact),
+  // pour garder exactement la même lumière derrière « Contact »
+  const home = start === 0;
+  const covered = (i) => home && (i === 2 || i === 3); // jamais visibles : l'écran des univers et le showreel les couvrent
+  const contact = home && wrap.querySelector('[data-barba-namespace="home"] .contact');
+  const shift = contact ? contact.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 4.643 * tile : 0;
+  const n = Math.ceil((H - Math.min(shift, 0)) / tile);
   if (fond.dataset.start !== String(start)) { fond.replaceChildren(); fond.dataset.start = start; }
   while (fond.children.length > n) fond.lastChild.remove();
   for (let i = fond.children.length; i < n; i++) {
     const k = i + start, img = new Image();
     img.alt = ""; img.decoding = "async"; img.width = 1440; img.height = 2576;
-    if (i) img.loading = "lazy";
-    img.src = `assets/brand/fond-mobile/fond-${k < 11 ? k + 1 : ((k - 11) % 10) + 2}.webp`;
+    if (i) {
+      // les panneaux suivants se chargent dès que la page est posée : en descendant vite, le métal est déjà là
+      img.loading = "lazy";
+      if (!covered(i)) setTimeout(() => { img.loading = "eager"; img.decode().catch(() => {}); }, 1800);
+    }
+    if (!covered(i)) img.src = `assets/brand/fond-mobile/fond-${k < 11 ? k + 1 : ((k - 11) % 10) + 2}.webp`;
     img.style.zIndex = -i;
     fond.append(img);
   }
-  [...fond.children].forEach((img, i) => { img.style.top = `calc(var(--tile) * ${i})`; });
+  [...fond.children].forEach((img, i) => {
+    img.style.top = `calc(var(--tile) * ${i}${contact && i > 1 ? ` + ${shift.toFixed(1)}px` : ""})`;
+    img.hidden = covered(i);
+  });
 }
 
 /** Attend le premier panneau du fond continu (au plus 2,5 s). */
