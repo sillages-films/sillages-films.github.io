@@ -104,10 +104,12 @@ export function filmsMenu({ header, lenis, reduced }) {
   }
 
   /** Referme le menu ; résolu dès que l'on peut naviguer. */
-  function hide({ focus = false } = {}) {
+  function hide({ focus = false, stay = false } = {}) {
     if (!open) return Promise.resolve();
     open = false;
     const ready = popOverlay();
+    // téléphone, vers une autre page : le menu reste à l'écran, la page s'ouvre par-dessus, puis clear() le retire
+    if (stay) { document.removeEventListener("keydown", onKey); return ready; }
     label("nav.work");
     document.documentElement.classList.remove("has-films-menu");
     toggle.setAttribute("aria-expanded", "false");
@@ -122,6 +124,18 @@ export function filmsMenu({ header, lenis, reduced }) {
     tl.to(veil, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 0.12);
     if (focus) toggle.focus({ preventScroll: true });
     return ready;
+  }
+
+  /** Retire le menu d'un coup, sous la page qui s'ouvre. */
+  function clear() {
+    if (menu.hidden) return;
+    open = false;
+    tl && tl.kill();
+    menu.hidden = true;
+    gsap.set([...items, ...thumbs, hint, veil], { clearProps: "all" });
+    document.documentElement.classList.remove("has-films-menu");
+    toggle.setAttribute("aria-expanded", "false");
+    label("nav.work");
   }
 
   function onKey(e) {
@@ -148,8 +162,9 @@ export function filmsMenu({ header, lenis, reduced }) {
     e.preventDefault();
     e.stopImmediatePropagation();
     const here = a.classList.contains("is-current"); // déjà sur cette page : on referme simplement
-    hide().then(() => { if (!here) a.click(); });
+    const away = new URL(a.href).pathname.replace(/index\.html$/, "") !== location.pathname.replace(/index\.html$/, "");
+    hide({ stay: phone && !reduced && away }).then(() => { if (!here) a.click(); });
   }, true);
 
-  return { hide };
+  return { hide, clear };
 }

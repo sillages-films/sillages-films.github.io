@@ -11,13 +11,16 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const AHEAD = 7, BEHIND = 4;      // images gardées prêtes autour de la position : la mémoire du téléphone reste légère
 const PARALLEL = 6;
 
+const frameUrl = (cfg, i) => `${cfg.dir}/${innerWidth > innerHeight ? "16x9" : "9x16"}/${String(i + 1).padStart(3, "0")}.webp?v=${window.SITE.version}`;
+/** La première image, pour la charger avant d'ouvrir la page. */
+export const firstFrame = (cfg) => frameUrl(cfg, 0);
+
 /** @returns {{ ready: Promise, destroy(): void } | null} */
 export function createScrollScene(hero, cfg, { reduced }) {
   const box = hero.querySelector(".media");
   const wide = innerWidth > innerHeight;
-  const dir = `${cfg.dir}/${wide ? "16x9" : "9x16"}/`;
   const n = cfg.frames;
-  const url = (i) => `${dir}${String(i + 1).padStart(3, "0")}.webp?v=${SITE.version}`;
+  const url = (i) => frameUrl(cfg, i);
   const canvas = document.createElement("canvas");
   canvas.className = "scene__canvas";
   canvas.setAttribute("aria-hidden", "true");

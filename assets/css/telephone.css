@@ -198,8 +198,14 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 .lightbox__ui [data-lb="close"] { background: var(--fg); color: #14181c; font-weight: 500; }
 
 /* ─── Passage d'une page à l'autre ─── */
-.sillage { position: fixed; left: 0; right: 0; top: 0; height: var(--full); z-index: 58; background: #0e1114; overflow: hidden; }
-.sillage > * { width: 100%; height: 100%; object-fit: cover; }
+/* l'écran touché ne bouge pas ; la nouvelle page s'ouvre par-dessus, depuis une ligne au milieu */
+html.is-opening .header { view-transition-name: menu; }
+html.is-opening::view-transition-group(root), html.is-opening::view-transition-group(menu) { animation-duration: 0.9s; }
+html.is-opening::view-transition-old(menu) { animation-duration: 0.12s; }
+html.is-opening::view-transition-new(menu) { animation-duration: 0.2s; animation-delay: 0.1s; }
+html.is-opening::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html.is-opening::view-transition-new(root) { animation: opening 0.9s cubic-bezier(0.87, 0, 0.13, 1) both; mix-blend-mode: normal; }
+@keyframes opening { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
 
 /* ─── Pages juridiques ─── */
 .legal { padding: calc(var(--over) + 34px) var(--gutter) 40px; }

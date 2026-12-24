@@ -71,7 +71,7 @@ const lightbox = createLightbox({ lenis });
 const header = document.querySelector(".header");
 magnetic(header);
 rollLinks(header);
-filmsMenu({ header, lenis, reduced });
+const films = filmsMenu({ header, lenis, reduced });
 // l'en-tête prend un fond dès que le contenu passe dessous (après l'ouverture plein écran) : rien ne glisse sous le logo
 function solidHeader() {
   const page = [...document.querySelectorAll('[data-barba="container"]')].filter((c) => c.style.display !== "none").pop();
@@ -133,6 +133,8 @@ const app = {
     metal();
     return app.view;
   },
+
+  closeMenu() { films && films.clear(); },
 
   unmount(container, opts) {
     if (app.view) app.view.destroy(opts);
