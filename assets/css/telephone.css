@@ -49,6 +49,8 @@ html[data-page="home"] .header:not(.is-solid) .toggle button[aria-pressed="false
 html[data-page="home"] .header:not(.is-solid) .header__brand { opacity: 0; visibility: hidden; }
 /* les mots restent au milieu de l'écran sur toutes les pages, avec ou sans le logo (--mid : app.js) */
 .header :is(.header__nav, .header__tools) { transform: translate3d(var(--mid, 0px), 0, 0); transition: opacity 0.4s; }
+.header__nav { pointer-events: none; } /* sa zone vide passe devant le logo : seuls les mots répondent au doigt */
+.header__nav a { pointer-events: auto; }
 .header__nav { flex: 1; justify-content: flex-end; gap: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; }
 .header__nav a { height: 48px; padding: 0 12px; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .header__nav a[data-i18n="nav.home"] { display: none; } /* le monogramme ramène à l'accueil */
@@ -201,6 +203,7 @@ html.has-films-menu .header:not(.is-pressing) .header__nav a:not([aria-expanded]
 /* ─── Passage d'une page à l'autre ─── */
 /* l'écran touché ne bouge pas ; la nouvelle page s'ouvre par-dessus, depuis une ligne au milieu */
 html.is-opening .header { view-transition-name: menu; }
+::view-transition { background: #0c0d0f; } /* si le navigateur perd l'image de la page quittée : du noir, jamais un éclair blanc */
 html.is-opening::view-transition-group(root), html.is-opening::view-transition-group(menu) { animation-duration: 0.9s; }
 html.is-opening::view-transition-old(menu) { animation-duration: 0.12s; }
 html.is-opening::view-transition-new(menu) { animation-duration: 0.2s; animation-delay: 0.1s; }
