@@ -4,12 +4,12 @@
  *    puis le showreel, qui s'ouvre par le milieu (wake.js).
  *  · Un seul film joue à la fois.
  */
-import { playOnly, reducedMotion } from "../media.js?v=29";
+import { playOnly, reducedMotion, versioned } from "../media.js?v=29";
 import { fitFont } from "./ui.js?v=29";
 import { reveals } from "./reveal.js?v=29";
 import { openIn } from "./wake.js?v=29";
 
-const gsap = window.gsap;
+const gsap = window.gsap; const SITE = window.SITE;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /** Largeur disponible pour un titre, marges déduites (couché, la barre prend la droite de l'écran). */
@@ -23,6 +23,62 @@ export function letters(el) {
   return txt;
 }
 
+/**
+ * Les trois bandes de l'accueil : un seul film à trois étages, découpé dans trois canvas. Le téléphone ne lit
+ * qu'une vidéo, et les trois univers bougent ensemble.
+ */
+const TIERS = [{ y: 0, h: 900, fx: 0.5 }, { y: 900, h: 720, fx: 0.5 }, { y: 1620, h: 720, fx: 0.5 }];
+function bandFilms(list, canvases) {
+  const { src, poster } = SITE.media.phone.bands;
+  const v = document.createElement("video"), img = new Image();
+  v.className = "hero__source";
+  v.muted = v.loop = v.playsInline = true;
+  ["muted", "loop", "playsinline"].forEach((a) => v.setAttribute(a, ""));
+  v.setAttribute("aria-hidden", "true");
+  v.preload = "none";
+  list.append(v);
+  let alive = true, wanted = false, asked = 0;
+  const paint = () => {
+    const from = v.readyState >= 2 ? v : img.naturalWidth ? img : null;
+    if (!from) return;
+    canvases.forEach((c, i) => {
+      if (!c.width) return;
+      const t = TIERS[i], k = Math.min(1080 / c.width, t.h / c.height), w = c.width * k, h = c.height * k;
+      c.getContext("2d", { alpha: false }).drawImage(from, (1080 - w) * t.fx, t.y + (t.h - h) / 2, w, h, 0, 0, c.width, c.height);
+    });
+  };
+  const next = () => { asked = v.requestVideoFrameCallback ? v.requestVideoFrameCallback(frame) : setTimeout(frame, 33); };
+  const frame = () => { asked = 0; if (!alive) return; paint(); if (!v.paused) next(); };
+  const onPlay = () => { if (!asked) next(); };
+  const start = () => { if (alive && wanted && v.paused) v.play().catch(() => {}); }; // refusé (économie d'énergie) : l'image fixe reste
+  v.addEventListener("playing", onPlay);
+  img.onload = paint;
+  img.src = versioned(poster);
+  window.addEventListener("touchend", start, { passive: true });
+  return {
+    fit() {
+      const d = Math.min(devicePixelRatio || 1, 3);
+      canvases.forEach((c) => {
+        const w = Math.round(c.offsetWidth * d), h = Math.round(c.offsetHeight * d), k = Math.min(1, 1080 / w);
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+      });
+      paint();
+    },
+    load() { if (!v.src && !reducedMotion.matches) { v.preload = "auto"; v.src = versioned(src); } },
+    play(on) {
+      if (reducedMotion.matches || on === wanted) return;
+      wanted = on;
+      if (on) { this.load(); start(); } else v.pause();
+    },
+    destroy() {
+      alive = false; wanted = false;
+      window.removeEventListener("touchend", start);
+      v.removeEventListener("playing", onPlay);
+      v.pause(); v.removeAttribute("src"); v.load(); v.remove();
+    },
+  };
+}
+
 export function initHomePhone(ctx) {
   const { container: root } = ctx;
   const offs = [], splits = [];
@@ -34,11 +90,14 @@ export function initHomePhone(ctx) {
   const word = letters(layer.querySelector(".world__word"));
   const still = reducedMotion.matches;
   const LAST = 2;
+  const films = bandFilms(list, bands.map((b) => b.querySelector(".band__img")));
+  offs.push(() => films.destroy());
 
   let unit = 1, active = null, last = -1;
   const fit = () => {
     unit = list.offsetHeight;
     list.style.setProperty("--world-fs", `${fitFont([word], room(layer.querySelector(".world")), Math.min(list.offsetWidth * 0.2, innerHeight * 0.2))}px`);
+    films.fit();
     last = -1;
   };
 
@@ -55,6 +114,7 @@ export function initHomePhone(ctx) {
     layer.style.setProperty("--p", p.toFixed(3));
     if (y > 0.5) slot.load(y > 0.9); // l'image fixe d'abord, puis le film
     const on = y >= 1.5 && y < LAST + 0.7;
+    films.play(y > 0.12 && y < 1.5); // un seul film à la fois : les univers, puis le showreel
     if (on !== active) { active = on; layer.classList.toggle("is-on", on); playOnly([slot], on ? 0 : -1); }
   };
 
@@ -63,6 +123,11 @@ export function initHomePhone(ctx) {
   window.addEventListener("resize", onResize);
   gsap.ticker.add(draw);
   offs.push(() => { window.removeEventListener("resize", onResize); gsap.ticker.remove(draw); });
+
+  // le film des univers part au premier geste : l'arrivée sur le site reste légère
+  const wake = () => films.load();
+  ["touchstart", "scroll"].forEach((n) => window.addEventListener(n, wake, { passive: true, once: true }));
+  offs.push(() => ["touchstart", "scroll"].forEach((n) => window.removeEventListener(n, wake)));
 
   const play = root.querySelector("[data-reel]");
   const openReel = () => ctx.lightbox.open([slot], 0, layer);

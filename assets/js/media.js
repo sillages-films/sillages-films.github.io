@@ -234,7 +234,7 @@ function filmPlacement(items) {
 }
 
 /** Ajoute le numéro de version (config.js) à l'adresse d'un média local : un fichier remplacé est rechargé. */
-const versioned = (src) => (SITE.version && !/^(https?:|data:|blob:)|[?&]v=/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}v=${SITE.version}` : src);
+export const versioned = (src) => (SITE.version && !/^(https?:|data:|blob:)|[?&]v=/.test(src) ? `${src}${src.includes("?") ? "&" : "?"}v=${SITE.version}` : src);
 
 export function buildGalleries(root) {
   // films : un carrousel circulaire (anim/carousel.js) remplace la grille
@@ -446,13 +446,12 @@ function phonePages(root) {
   const worlds = root.querySelector(".worlds");
   if (worlds) {
     const items = [...worlds.querySelectorAll(".worlds__list > li")];
-    const names = ["yacht", "auto", "aviation"];
-    // un seul écran, trois bandes : les mêmes que dans le menu Films
-    items.forEach((li, i) => {
+    // un seul écran, trois bandes, disposées comme dans le menu Films ; leur film est peint par bandFilms (phone.js)
+    items.forEach((li) => {
       li.classList.add("band");
-      const link = li.querySelector(".world"), img = new Image();
-      img.className = "band__img"; img.alt = ""; img.decoding = "async"; img.fetchPriority = "low";
-      img.src = versioned(SITE.media.phone.menu[names[i]]);
+      const link = li.querySelector(".world"), img = document.createElement("canvas");
+      img.className = "band__img";
+      img.setAttribute("aria-hidden", "true");
       link.querySelector(".world__desc").remove();
       link.prepend(img);
     });

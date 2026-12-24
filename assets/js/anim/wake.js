@@ -51,7 +51,11 @@ export function wakeTransition(app, phone, toTop) {
       const box = still(media && media._slot);
       // depuis le menu Films ou les bandes de l'accueil : l'image choisie s'ouvre en plein écran, puis laisse place à la page
       const thumb = trigger && trigger.querySelector && trigger.querySelector(".films-menu__thumb img, .band__img");
-      if (thumb) box.append(thumb.cloneNode());
+      if (thumb) {
+        const copy = thumb.cloneNode();
+        if (copy.getContext && thumb.width) copy.getContext("2d").drawImage(thumb, 0, 0); // une bande de l'accueil : l'image du moment
+        box.append(copy);
+      }
       app.pending = { box };
       if (media) {
         // l'image touchée reste à l'écran
