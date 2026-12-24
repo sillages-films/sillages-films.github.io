@@ -139,9 +139,10 @@ html.has-films-menu .header__nav a:not([aria-expanded]), html.has-films-menu .he
 .c-next__top { position: static; font-size: 13px; letter-spacing: 0.14em; color: var(--fg); margin-bottom: 4px; }
 .c-next__word { font-size: var(--next-fs, 15vw); }
 
-/* ─── Pied de page ─── */
-.footer { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 28px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 26px); font-size: 12px; letter-spacing: 0.1em; text-align: left; }
-.footer__links, .footer__social { justify-self: auto; gap: 26px; }
+/* ─── Pied de page : les trois liens sur une ligne, la signature juste dessous ─── */
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 12px var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 11px; letter-spacing: 0.07em; text-align: left; }
+.footer__links, .footer__social { display: flex; flex-wrap: wrap; justify-self: auto; gap: 0 20px; margin: 0; }
+.footer > :not(.footer__links):not(.footer__social) { order: 3; width: 100%; color: var(--fg-2); }
 .footer a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; color: var(--fg); }
 .footer .link-roll, .header .link-roll { height: 48px; overflow: visible; line-height: 1.4; }
 .link-roll > span:last-child { display: none; }
