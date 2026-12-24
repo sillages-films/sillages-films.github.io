@@ -80,6 +80,20 @@ function solidHeader() {
 }
 addEventListener("scroll", solidHeader, { passive: true });
 addEventListener("resize", solidHeader);
+// téléphone : le mot touché s'éclaire et les autres s'effacent, assez longtemps pour se voir même sur un toucher bref
+if (phonePortrait.matches) {
+  let off = 0, since = 0;
+  const clear = () => { header.classList.remove("is-pressing"); header.querySelectorAll(".is-pressed").forEach((e) => e.classList.remove("is-pressed")); };
+  header.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest("a, button");
+    if (!el) return;
+    clearTimeout(off); clear();
+    since = performance.now();
+    header.classList.add("is-pressing"); el.classList.add("is-pressed");
+  });
+  const release = () => { clearTimeout(off); off = setTimeout(clear, Math.max(0, 320 - (performance.now() - since))); };
+  ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, release));
+}
 
 /* ─── Vues ─── */
 const app = {
