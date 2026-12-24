@@ -112,7 +112,7 @@ export function initHome(ctx) {
       const H = innerHeight, w = worlds.getBoundingClientRect(), r = reelBox.getBoundingClientRect();
       const inside = reduced ? w.top < H * 0.5 : scrollY > H * 0.5; // la porte du A est presque passée
       if (scrollY > H * 0.05) bands.load();
-      if (w.bottom < H * 2) reelSlot.load();
+      if (inside && w.bottom < H * 0.95) reelSlot.load(); // dès que l'on quitte les bandes, pas avant
       const now = !inside ? "tri" : w.bottom > H * 0.45 ? "bands" : r.bottom > 0 ? "reel" : "none";
       if (now === turn) return;
       turn = now;
