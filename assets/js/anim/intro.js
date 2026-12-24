@@ -9,7 +9,7 @@
  *     le triptyque arrive vers nous et se pose, et le nom chromé s'ouvre du centre (home.js, intro).
  * La traversée du A, elle, sert de passage vers la liste des univers, au scroll (home.js).
  */
-import { createFilmGL } from "./filmgl.js?v=29";
+import { createFilmGL } from "./filmgl.js?v=31";
 
 const gsap = window.gsap;
 

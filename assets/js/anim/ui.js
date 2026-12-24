@@ -1,5 +1,5 @@
 /* Interactions communes : curseur, aimantation, texte brouillé, défilements infinis, progression. */
-import { t } from "../i18n.js?v=29";
+import { t } from "../i18n.js?v=31";
 
 const gsap = window.gsap;
 export const motion = { vel: 0, dir: 1 };

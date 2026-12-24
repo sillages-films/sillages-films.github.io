@@ -1,5 +1,5 @@
 /* Révélations génériques au scroll : lignes derrière un masque, fondus montants. */
-import { splitLines } from "./ui.js?v=29";
+import { splitLines } from "./ui.js?v=31";
 
 const gsap = window.gsap;
 

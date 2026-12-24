@@ -5,9 +5,9 @@
  * s'avance et les autres s'effacent. Toucher un univers ouvre sa page.
  * Se ferme en touchant « Films » de nouveau, en touchant le voile, avec Échap ou en choisissant un univers.
  */
-import { phonePortrait } from "../media.js?v=29";
-import { t } from "../i18n.js?v=29";
-import { pushOverlay, popOverlay } from "./overlay.js?v=29";
+import { phonePortrait } from "../media.js?v=31";
+import { t } from "../i18n.js?v=31";
+import { pushOverlay, popOverlay } from "./overlay.js?v=31";
 
 const gsap = window.gsap;
 

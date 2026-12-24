@@ -2,11 +2,11 @@
  * Landing : triptyque et nom chromé ; au scroll, la caméra passe par l'ouverture du A du nom
  * et l'on entre dans la liste des univers (fond liquide). Puis showreel, défilements, contact.
  */
-import { marquees, splitChars, fitFont } from "./ui.js?v=29";
-import { reveals, rollWord } from "./reveal.js?v=29";
-import { createName } from "./name.js?v=29";
-import { phonePortrait, playOnly } from "../media.js?v=29";
-import { initHomePhone } from "./phone.js?v=29";
+import { marquees, splitChars, fitFont } from "./ui.js?v=31";
+import { reveals, rollWord } from "./reveal.js?v=31";
+import { createName } from "./name.js?v=31";
+import { phonePortrait, playOnly } from "../media.js?v=31";
+import { initHomePhone } from "./phone.js?v=31";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;

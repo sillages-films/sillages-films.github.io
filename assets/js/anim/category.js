@@ -2,12 +2,12 @@
  * Pages univers : titre-masque qui libère la vidéo, About Us mot à mot, portraits en profondeur,
  * galerie WebGL, photos en défilement horizontal, univers suivant qui s'approche.
  */
-import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=29";
-import { reveals } from "./reveal.js?v=29";
-import { playSlot, filmReel, phonePortrait } from "../media.js?v=29";
-import { openingPhone, nextPhone } from "./phone.js?v=29";
-import { createScrollScene } from "./scrollscene.js?v=29";
-import { createCarousel } from "./carousel.js?v=29";
+import { splitWords, splitChars, fitFont, gutter } from "./ui.js?v=31";
+import { reveals } from "./reveal.js?v=31";
+import { playSlot, filmReel, phonePortrait } from "../media.js?v=31";
+import { openingPhone, nextPhone } from "./phone.js?v=31";
+import { createScrollScene } from "./scrollscene.js?v=31";
+import { createCarousel } from "./carousel.js?v=31";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;

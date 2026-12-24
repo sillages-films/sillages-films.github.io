@@ -11,7 +11,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { phonePortrait } from "../media.js?v=29";
+import { phonePortrait } from "../media.js?v=31";
 
 const PANORAMA = { axis: "y", tilt: 0, curve: 1, spread: 1, inward: true, backfaces: false };
 
