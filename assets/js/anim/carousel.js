@@ -11,6 +11,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
+import { phonePortrait } from "../media.js?v=29";
+
 const PANORAMA = { axis: "y", tilt: 0, curve: 1, spread: 1, inward: true, backfaces: false };
 
 const SETTINGS = {
@@ -18,7 +20,7 @@ const SETTINGS = {
   aspectRatio: 0.75,
   gap: 25,
   autoplay: "drift",
-  speed: 20,
+  perCard: 5,           // secondes pour passer d'un film au suivant : le temps de le regarder
   direction: "left",
   draggable: true,
   momentum: 0.54,
@@ -158,8 +160,10 @@ export function createCarousel(root, films, onOpen) {
 
   /* ─── État ─── */
   const dragSign = L.inward ? -1 : 1;
+  // au téléphone, rien ne survole : l'anneau ne s'arrête que sous le doigt
+  const hoverPause = SETTINGS.pauseOnHover && !phonePortrait.matches;
   const state = {
-    angle: 0, velocity: 0, target: null, dir: (SETTINGS.direction === "right" ? 1 : -1) * dragSign,
+    angle: 0, velocity: 0, seen: false, target: null, dir: (SETTINGS.direction === "right" ? 1 : -1) * dragSign,
     press: null, drag: false, hover: false, pointer: { inside: false, x: 0, y: 0 },
     yaw: 0, pitch: 0, intro: null, introDone: false, ready: false, holdUntil: 0,
     suppressClick: false, wheelTimer: 0, fit: 1, last: 0, active: -1, hoverIndex: -1,
@@ -192,12 +196,12 @@ export function createCarousel(root, films, onOpen) {
       }
       if (state.intro && now - state.intro.start >= INTRO_LENGTH[s.intro]) { state.intro = null; state.introDone = true; }
     }
-    const paused = (SETTINGS.pauseOnHover && state.hover) || state.drag || now < state.holdUntil;
-    const cruise = s.autoplay === "drift" && !paused && !state.intro ? SETTINGS.speed * state.dir : 0;
+    const paused = (hoverPause && state.hover) || state.drag || now < state.holdUntil;
+    const cruise = s.autoplay === "drift" && !paused ? (step / SETTINGS.perCard) * state.dir : 0;
     let busy = Boolean(state.intro) || state.drag;
 
-    if (state.drag || state.intro) {
-      state.velocity = state.drag ? state.velocity : 0;
+    if (state.drag) {
+      // l'angle suit le doigt
     } else if (state.target !== null) {
       let remaining = dt;
       const damping = 2 * Math.sqrt(SPRING);
@@ -256,6 +260,10 @@ export function createCarousel(root, films, onOpen) {
       return c;
     });
     const ctxs = canvases.map((c) => c.getContext("2d"));
+    // l'image entière d'abord, puis les bandes : sinon le film peut avancer entre deux bandes et la carte se coupe
+    const whole = document.createElement("canvas");
+    whole.width = Math.round(cardW * dpr); whole.height = Math.round(cardH * dpr);
+    const wctx = whole.getContext("2d", { alpha: false });
     const p = { index, video, canvases, raf: 0, shown: false };
     const draw = () => {
       p.raf = requestAnimationFrame(draw);
@@ -264,7 +272,8 @@ export function createCarousel(root, films, onOpen) {
       // même recadrage que l'image (object-fit: cover), découpé selon les bandes de la carte
       const k = Math.max(cardW / vw, cardH / vh);
       const sx0 = (vw - cardW / k) / 2, sy0 = (vh - cardH / k) / 2;
-      ctxs.forEach((ctx, i) => ctx.drawImage(video, sx0 + tiles[i].start / k, sy0, tiles[i].size / k, cardH / k, 0, 0, canvases[i].width, canvases[i].height));
+      wctx.drawImage(video, sx0, sy0, cardW / k, cardH / k, 0, 0, whole.width, whole.height);
+      ctxs.forEach((ctx, i) => ctx.drawImage(whole, tiles[i].start * dpr, 0, tiles[i].size * dpr, whole.height, 0, 0, canvases[i].width, canvases[i].height));
       if (!p.shown) { p.shown = true; canvases.forEach((c) => c.classList.add("is-on")); }
     };
     preview = p;
@@ -272,7 +281,7 @@ export function createCarousel(root, films, onOpen) {
     video.play().then(() => { if (preview === p) p.raf = requestAnimationFrame(draw); }, () => {});
   };
   const syncPreview = () => {
-    if (!state.ready || !visible) { stopPreview(); return; }
+    if (!state.ready || !state.seen) { stopPreview(); return; }
     const want = state.hoverIndex >= 0 ? state.hoverIndex : state.introDone ? state.active : -1;
     if (want < 0) stopPreview(); else startPreview(want);
   };
@@ -352,6 +361,7 @@ export function createCarousel(root, films, onOpen) {
   };
   const onMove = (e) => {
     if (e.pointerType === "mouse") {
+      if (e.movementX || e.movementY) state.hover = true; // un vrai geste, pas la page qui glisse sous la souris
       state.pointer.inside = true; updatePointer(e);
       const over = e.target.closest?.("[data-cc-index]");
       state.hoverIndex = over ? Number(over.dataset.ccIndex) : -1;
@@ -389,14 +399,14 @@ export function createCarousel(root, films, onOpen) {
     const velocity = span > 0.008 ? clamp((last.angle - first.angle) / span, -1400, 1400) : 0;
     state.velocity = velocity;
     if (Math.abs(velocity) > 60) state.dir = Math.sign(velocity);
-    const coasting = s.autoplay === "drift" && !(SETTINGS.pauseOnHover && state.hover && e.pointerType === "mouse");
+    const coasting = s.autoplay === "drift" && !(hoverPause && state.hover && e.pointerType === "mouse");
     if (SETTINGS.snap && !coasting) {
       const tau = 0.18 + s.momentum * 1.5;
       state.target = Math.round((state.angle + velocity * tau * 0.55) / step) * step;
     }
     wake();
   };
-  const onEnter = (e) => { if (e.pointerType === "mouse") { state.hover = true; wake(); } };
+  const onEnter = (e) => { if (e.pointerType === "mouse") wake(); };
   const onLeave = (e) => {
     if (e.pointerType === "mouse") { state.hover = false; state.pointer.inside = false; state.hoverIndex = -1; syncPreview(); }
     wake();
@@ -453,10 +463,13 @@ export function createCarousel(root, films, onOpen) {
     if (Math.abs(root.clientWidth - lastW) > 40) { lastW = root.clientWidth; stopPreview(); geometry(); buildCards(); }
     measure(); render(performance.now()); wake();
   });
+  // l'anneau se met en mouvement un peu avant d'arriver à l'écran ; l'extrait vidéo attend d'être vu
   const io = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) { wake(); syncPreview(); } else { cancelAnimationFrame(raf); raf = 0; state.last = 0; stopPreview(); }
-  });
+    if (visible) wake(); else { cancelAnimationFrame(raf); raf = 0; state.last = 0; }
+  }, { rootMargin: "30% 0px" });
+  const seen = new IntersectionObserver(([entry]) => { state.seen = entry.isIntersecting; syncPreview(); });
+  const onScroll = () => { if (state.hover) { state.hover = false; wake(); } };
 
   lastW = root.clientWidth;
   geometry();
@@ -465,6 +478,8 @@ export function createCarousel(root, films, onOpen) {
   render(performance.now());
   resize.observe(root);
   io.observe(root);
+  seen.observe(root);
+  window.addEventListener("scroll", onScroll, { passive: true });
 
   // on attend les images (2,4 s au plus) avant de faire apparaître l'anneau
   let cancelled = false;
@@ -488,7 +503,8 @@ export function createCarousel(root, films, onOpen) {
       cancelled = true;
       cancelAnimationFrame(raf);
       stopPreview();
-      resize.disconnect(); io.disconnect();
+      resize.disconnect(); io.disconnect(); seen.disconnect();
+      window.removeEventListener("scroll", onScroll);
       clearTimeout(state.wheelTimer);
       listeners.forEach(([t, f]) => root.removeEventListener(t, f));
       root.removeEventListener("wheel", onWheel);
