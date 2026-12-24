@@ -4,6 +4,8 @@ Site de SILLAGES, duo de filmmakers (Romeo et Valentin) : yacht, automobile, avi
 En ligne : https://sillages-films.github.io (GitHub Pages, dépôt `sillages-films/sillages-films.github.io`, branche `main`).
 Site statique : HTML, CSS et JS sans étape de build. Le réglage principal est dans `assets/js/config.js`.
 
+Avant toute modification, lire `STANDARDS.md` : les objectifs chiffrés du site et la commande de test.
+
 ## Travail à deux
 
 Romeo et Valentin ont chacun leur copie du dépôt sur leur Mac et travaillent tous les deux sur le site.
