@@ -11,8 +11,6 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { phonePortrait } from "../media.js?v=33";
-
 const PANORAMA = { axis: "y", tilt: 0, curve: 1, spread: 1, inward: true, backfaces: false };
 
 const SETTINGS = {
@@ -25,7 +23,7 @@ const SETTINGS = {
   draggable: true,
   momentum: 0.54,
   snap: true,
-  pauseOnHover: true,
+  pauseOnHover: false,  // l'anneau tourne sans s'arrêter, au téléphone comme sous la souris ; il ne se tient que sous le doigt
   parallax: 0.3,
   stretch: 0.5,
   depthFade: 1,
@@ -94,7 +92,7 @@ export function createCarousel(root, films, onOpen) {
     const bend = radius / L.curve;
     // la hauteur utile : celle des cartes au bord de l'écran, plus proches donc plus hautes que celle du milieu
     edge = Math.atan(W / 2 / radius) / TO_RAD;
-    root.style.setProperty("--cc-view", wide ? `${Math.ceil(cardH / Math.cos(edge * TO_RAD) + cardH * 0.08)}px` : "");
+    root.style.setProperty("--cc-view", wide ? `${Math.ceil(cardH / Math.cos((edge + step / T) * TO_RAD) + cardH * 0.06)}px` : "");
     tiles = Array.from({ length: T }, (_, index) => {
       const len = cardW / T;
       const start = index * len - (index > 0 ? OVERLAP / 2 : 0);
@@ -170,8 +168,7 @@ export function createCarousel(root, films, onOpen) {
 
   /* ─── État ─── */
   const dragSign = L.inward ? -1 : 1;
-  // au téléphone, rien ne survole : l'anneau ne s'arrête que sous le doigt
-  const hoverPause = SETTINGS.pauseOnHover && !phonePortrait.matches;
+  const hoverPause = SETTINGS.pauseOnHover;
   const state = {
     angle: 0, velocity: 0, seen: false, target: null, dir: (SETTINGS.direction === "right" ? 1 : -1) * dragSign,
     press: null, drag: false, hover: false, pointer: { inside: false, x: 0, y: 0 },
@@ -296,7 +293,16 @@ export function createCarousel(root, films, onOpen) {
     if (want < 0) stopPreview(); else startPreview(want);
   };
 
+  /** La carte sous la souris : l'anneau tourne, elle change donc même quand la souris ne bouge pas. */
+  const under = (now) => {
+    if (!state.pointer.inside || !state.mouse || now < state.lookAt) return;
+    state.lookAt = now + 200;
+    const card = document.elementFromPoint(...state.mouse)?.closest("[data-cc-index]");
+    state.hoverIndex = card && root.contains(card) ? Number(card.dataset.ccIndex) : -1;
+  };
+
   const render = (now) => {
+    under(now);
     const elapsed = state.intro ? now - state.intro.start : 0;
     const swell = 1 + s.stretch * 0.12 * Math.min(1, Math.abs(state.velocity) / 420);
     const spin = state.intro ? -32 * state.dir * (1 - easeOut(clamp(elapsed / INTRO_LENGTH.assemble, 0, 1))) : 0;
@@ -373,8 +379,8 @@ export function createCarousel(root, films, onOpen) {
     if (e.pointerType === "mouse") {
       if (e.movementX || e.movementY) state.hover = true; // un vrai geste, pas la page qui glisse sous la souris
       state.pointer.inside = true; updatePointer(e);
-      const over = e.target.closest?.("[data-cc-index]");
-      state.hoverIndex = over ? Number(over.dataset.ccIndex) : -1;
+      state.mouse = [e.clientX, e.clientY]; state.lookAt = 0;
+      under(performance.now());
       syncPreview();
     }
     const press = state.press;

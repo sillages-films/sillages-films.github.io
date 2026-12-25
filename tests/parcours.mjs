@@ -203,7 +203,7 @@ const T = {
       carrousel: async () => { await Promise.all([[1440, 900], [1920, 1080], [1024, 768]].map((taille) => page("yacht.html", { taille }, async (p) => {
         ok(!(await p.ev(`document.querySelectorAll(".c-about").length`)), "« About » est encore là");
         await p.ev(top(".films__ring", 200)); await sleep(4000);
-        const c = await p.ev(`(() => { const b = document.querySelector(".films__ring").getBoundingClientRect(); const t = [...document.querySelectorAll(".circular-carousel__card")].filter((x) => x.style.visibility !== "hidden").flatMap((x) => [...x.children]).map((x) => x.getBoundingClientRect()).filter((r) => r.right > 0 && r.left < innerWidth); return t.length ? Math.round(Math.max(...t.map((r) => Math.max(b.top - r.top, r.bottom - b.bottom)))) : 999; })()`);
+        const c = await p.ev(`(() => { const b = document.querySelector(".films__ring").getBoundingClientRect(); const t = [...document.querySelectorAll(".circular-carousel__card")].filter((x) => x.style.visibility !== "hidden").flatMap((x) => [...x.children]).map((x) => x.getBoundingClientRect()).filter((r) => r.right > 0 && r.left < innerWidth); return t.length ? Math.round(Math.max(...t.map((r) => Math.max(b.top - r.top, r.bottom - b.bottom)))) + 0 : 999; })()`);
         ok(c <= 0, `carrousel coupé de ${c} px en ${taille}`);
         const f = await p.ev(`(() => { const a = [...document.querySelectorAll(".fond img")].map((i) => i.getBoundingClientRect()); return a.every((r, i) => !i || (a[i - 1].bottom >= r.top && a[i - 1].bottom - r.top < 3)); })()`);
         ok(f, `un vide entre deux panneaux du métal en ${taille}`);
