@@ -53,8 +53,7 @@ const films = filmsMenu({ header, lenis, reduced });
 function solidHeader() {
   const page = [...document.querySelectorAll('[data-barba="container"]')].filter((c) => c.style.display !== "none").pop();
   const top = page && page.querySelector(".hero, .c-hero");
-  const over = top && top.querySelector(".c-about"); // ordinateur : le texte passe par-dessus l'ouverture
-  header.classList.toggle("is-solid", scrollY > (top ? top.offsetHeight - (over ? over.offsetHeight : 0) - header.offsetHeight : 8));
+  header.classList.toggle("is-solid", scrollY > (top ? top.offsetHeight - header.offsetHeight : 8));
 }
 addEventListener("scroll", solidHeader, { passive: true });
 addEventListener("resize", solidHeader);
@@ -134,9 +133,8 @@ const app = {
     buildMedia(container);
     document.title = pageTitle(container);
     app.mount(container, "once");
-    const isHome = container.dataset.barbaNamespace === "home";
-    if (phonePortrait.matches) {
-      // téléphone tenu droit : pas d'ouverture animée ; la page se lève du noir dès que le haut du fond est prêt
+    if (phonePortrait.matches || container.dataset.barbaNamespace === "home") {
+      // l'accueil, et tout le site au téléphone : pas d'ouverture animée ; la page se lève du noir dès que le métal est prêt
       await firstTile();
       metal();
       html.classList.add("is-loaded");
@@ -146,7 +144,7 @@ const app = {
       return;
     }
     await runLoader({
-      isHome, reduced,
+      reduced,
       onReveal: () => {
         app.view.intro && app.view.intro(true);
       },
@@ -163,13 +161,21 @@ function settle() {
 }
 
 /**
- * Téléphone : le métal brossé, un seul fond continu en panneaux posés bout à bout (16 px de recouvrement).
- * L'accueil commence au premier (logo compris), les autres pages au deuxième. Après le sixième, l'image continue en miroir,
- * puis en boucle. Chaque panneau ne se charge qu'à l'approche de l'écran.
+ * Le métal brossé : un seul fond continu, en panneaux posés bout à bout. L'accueil commence au premier (logo compris),
+ * les autres pages au deuxième ; après le dernier, l'image continue en miroir, puis en boucle.
+ *  · Écran droit (téléphone) : panneaux 9:16, avec 16 px de recouvrement.
+ *  · Écran large (ordinateur, téléphone couché) : panneaux 16:9 ; sur l'accueil, le premier couvre tout l'écran, logo au centre.
  */
 let fond = null;
+const WIDE = 16 / 9;
+const wideMetal = () => !phonePortrait.matches || innerWidth > innerHeight;
+/** Fichier du panneau n° k (0 = celui du logo), et s'il est retourné. */
+function panel(k, wide) {
+  if (!wide) return { src: `assets/brand/fond-mobile/fond-${k < 11 ? k + 1 : ((k - 11) % 10) + 2}.webp`, flip: false };
+  const j = (k - 6) % 10, flip = k >= 6 && j < 5;
+  return { src: `assets/brand/fond-large/fond-${k < 6 ? k + 1 : flip ? 6 - j : j - 3}.webp`, flip };
+}
 function metal() {
-  if (!phonePortrait.matches) return;
   const wrap = document.querySelector('[data-barba="wrapper"]');
   if (!fond) {
     fond = document.createElement("div");
@@ -178,31 +184,38 @@ function metal() {
     document.body.prepend(fond);
     new ResizeObserver(metal).observe(wrap);
   }
-  const tile = (innerWidth * 2560) / 1440, H = wrap.offsetHeight, start = html.dataset.page === "home" && innerHeight > innerWidth ? 0 : 1; // couché : le logo est dessiné en CSS
+  const wide = wideMetal(), home = html.dataset.page === "home", start = home ? 0 : 1, H = wrap.offsetHeight, vw = html.clientWidth;
+  const hero = home && wrap.querySelector('[data-barba-namespace="home"] .hero'), screen = hero ? hero.offsetHeight : 0;
+  const tile = wide ? Math.ceil(Math.max(vw / WIDE, screen)) : (innerWidth * 2560) / 1440;
+  const lift = wide && home ? Math.round((tile - screen) / 2) : 0; // le logo au milieu de l'écran, quel que soit son format
   fond.style.height = `${H}px`;
-  // accueil : sous le showreel, le métal reprend là où il tombe sur le site en ligne (4,643 panneaux au-dessus du contact),
-  // pour garder exactement la même lumière derrière « Contact »
-  const home = start === 0;
-  const covered = (i) => home && (i === 2 || i === 3); // jamais visibles : l'écran des univers et le showreel les couvrent
-  const contact = home && wrap.querySelector('[data-barba-namespace="home"] .contact');
+  // téléphone, accueil : sous le showreel, le métal reprend là où il tombe sur le site en ligne (4,643 panneaux au-dessus du
+  // contact), pour garder exactement la même lumière derrière « Contact ». Sur ordinateur, il y tombe de lui-même.
+  const covered = (i) => home && phonePortrait.matches && (i === 2 || i === 3); // jamais visibles : l'écran des univers et le showreel les couvrent
+  const contact = home && phonePortrait.matches && wrap.querySelector('[data-barba-namespace="home"] .contact');
   const shift = contact ? contact.getBoundingClientRect().top - wrap.getBoundingClientRect().top - 4.643 * tile : 0;
-  const n = Math.ceil((H - Math.min(shift, 0)) / tile);
-  if (fond.dataset.start !== String(start)) { fond.replaceChildren(); fond.dataset.start = start; }
+  const n = Math.ceil((H + lift - Math.min(shift, 0)) / tile), key = `${start}${wide}`;
+  if (fond.dataset.start !== key) { fond.replaceChildren(); fond.dataset.start = key; }
   while (fond.children.length > n) fond.lastChild.remove();
   for (let i = fond.children.length; i < n; i++) {
-    const k = i + start, img = new Image();
-    img.alt = ""; img.decoding = "async"; img.width = 1440; img.height = 2576;
+    const { src, flip } = panel(i + start, wide), img = new Image();
+    img.alt = ""; img.decoding = "async"; img.width = wide ? 2560 : 1440; img.height = wide ? 1440 : 2576;
     if (i) {
       // les panneaux suivants se chargent dès que la page est posée : en descendant vite, le métal est déjà là
       img.loading = "lazy";
       if (!covered(i)) setTimeout(() => { img.loading = "eager"; img.decode().catch(() => {}); }, 1800);
     }
-    if (!covered(i)) img.src = `assets/brand/fond-mobile/fond-${k < 11 ? k + 1 : ((k - 11) % 10) + 2}.webp`;
+    if (!covered(i)) img.src = src;
+    if (flip) img.style.transform = "scaleY(-1)";
     img.style.zIndex = -i;
     fond.append(img);
   }
   [...fond.children].forEach((img, i) => {
-    img.style.top = `calc(var(--tile) * ${i}${contact && i > 1 ? ` + ${shift.toFixed(1)}px` : ""})`;
+    const down = contact && i > 1 ? shift : 0;
+    if (wide) { // 1 px de recouvrement : aucun filet entre deux panneaux, même à un zoom non entier
+      const w = Math.ceil(tile * WIDE);
+      Object.assign(img.style, { top: `${Math.round(i * tile - lift + down)}px`, height: `${tile + 1}px`, width: `${w}px`, left: `${Math.round((vw - w) / 2)}px` });
+    } else img.style.top = `calc(var(--tile) * ${i}${contact && i > 1 ? ` + ${shift.toFixed(1)}px` : ""})`;
     img.hidden = covered(i);
   });
 }
@@ -210,7 +223,7 @@ function metal() {
 /** Attend le premier panneau du fond continu (au plus 2,5 s). */
 function firstTile() {
   const img = new Image();
-  img.src = `assets/brand/fond-mobile/fond-${html.dataset.page === "home" ? 1 : 2}.webp`;
+  img.src = panel(html.dataset.page === "home" ? 0 : 1, wideMetal()).src;
   return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
 }
 // un téléphone garde la même mise en page dans les deux sens. Une tablette ou une fenêtre qui change de format

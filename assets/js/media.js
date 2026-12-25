@@ -333,95 +333,6 @@ function videoObserver() {
   return vio;
 }
 
-/** Portraits pas encore fournis (`portraitA` / `portraitB` à null) : leur place disparaît, et le texte prend la largeur. */
-function dropMissingPortraits(root) {
-  root.querySelectorAll(".portrait").forEach((fig) => {
-    const m = fig.querySelector(".media[data-media]");
-    if (m && !resolvePath(m.dataset.media)) fig.remove();
-  });
-  root.querySelectorAll(".c-about__duo").forEach((duo) => {
-    if (duo.querySelector(".portrait")) return;
-    duo.closest(".c-about__grid")?.classList.add("is-solo");
-    duo.remove();
-  });
-}
-
-/**
- * Téléphone : le triptyque de l'accueil devient un seul film plein écran (`media.phone.landing`), sous les trois légendes.
- * La légende de l'univers à l'image s'allume (`chapters`).
- */
-function phoneHero(root) {
-  const tri = root.querySelector(".hero__tri");
-  // téléphone tenu droit : l'accueil est le haut du fond continu (logo et nom compris), sans film
-  if (tri && phonePortrait.matches) { tri.querySelectorAll(".hero__panel .media").forEach((m) => m.remove()); return; }
-  const entry = normalize(resolvePath("phone.landing"));
-  if (!tri || tri.classList.contains("is-single") || !entry || !matchMedia("(max-width: 900px)").matches) return;
-  tri.querySelectorAll(".hero__panel .media").forEach((m) => m.remove());
-  const solo = document.createElement("div");
-  solo.className = "media hero__solo";
-  Object.assign(solo.dataset, { media: "phone.landing", type: "video", ratio: "9:16", label: "Video · landing" });
-  tri.prepend(solo);
-  tri.classList.add("is-single");
-  const labels = [...tri.querySelectorAll(".hero__label")];
-  const marks = entry.chapters || [];
-  let cur = -1;
-  const sync = () => {
-    const v = solo.querySelector("video");
-    const t = v ? v.currentTime : 0;
-    let i = 0;
-    marks.forEach((m, j) => { if (t >= m) i = j; });
-    if (i !== cur) { cur = i; labels.forEach((l, j) => l.classList.toggle("is-on", j === i)); }
-  };
-  sync();
-  solo._sync = sync;
-}
-
-/**
- * Ordinateur : les trois panneaux de l'accueil sont trois découpes d'un seul film (`media.trio`), peintes dans des canvas.
- * Avec plusieurs films visibles en même temps, Chrome ralentit toute la page à 30 images par seconde.
- */
-function trioHero(root) {
-  const tri = root.querySelector(".hero__tri");
-  const entry = normalize(resolvePath("trio"));
-  const medias = tri ? [...tri.querySelectorAll(".hero__panel .media")] : [];
-  if (medias.length !== 3 || !entry || tri._trio) return;
-  let seen = false, held = false;
-  const v = document.createElement("video");
-  v.className = "hero__source";
-  v.muted = v.loop = v.playsInline = true;
-  ["muted", "loop", "playsinline"].forEach((a) => v.setAttribute(a, ""));
-  v.setAttribute("aria-hidden", "true");
-  v.preload = "auto";
-  const ctxs = medias.map((m) => {
-    m.removeAttribute("data-media");
-    m.classList.add("is-real");
-    const c = document.createElement("canvas");
-    c.width = 640; c.height = 1080;
-    m.replaceChildren(c);
-    return c.getContext("2d", { alpha: false });
-  });
-  const paint = (src, w, h) => ctxs.forEach((ctx, i) => ctx.drawImage(src, (i * w) / 3, 0, w / 3, h, 0, 0, 640, 1080));
-  const poster = new Image();
-  poster.onload = () => { if (v.readyState < 2) paint(poster, poster.naturalWidth, poster.naturalHeight); };
-  poster.src = versioned(entry.poster);
-  let alive = true;
-  const frame = () => {
-    if (!alive) return;
-    if (v.readyState >= 2) paint(v, v.videoWidth, v.videoHeight);
-    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(frame) : setTimeout(frame, 33);
-  };
-  if (!reducedMotion.matches) v.src = versioned(entry.src);
-  tri.append(v);
-  frame();
-  const run = () => { if (seen && !held && !reducedMotion.matches) v.play().catch(() => {}); else v.pause(); };
-  const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
-  watch.observe(tri);
-  tri._trio = {
-    /** Le film laisse sa place à celui des bandes (home.js). */
-    hold(on) { if (on !== held) { held = on; run(); } },
-    destroy() { alive = false; watch.disconnect(); v.pause(); v.removeAttribute("src"); v.load(); },
-  };
-}
 
 /**
  * Lecture automatique refusée (iPhone en mode économie d'énergie…) : les films restent sur leur image fixe,
@@ -441,10 +352,6 @@ function unlockOnTouch() {
   ["touchend", "click"].forEach((t) => document.addEventListener(t, go, { passive: true }));
 }
 
-/** Téléphone tenu droit : les blocs « About us » des pages univers sont retirés (leurs films ne se chargent pas). */
-function dropAboutOnPhone(root) {
-  if (phonePortrait.matches) root.querySelectorAll(".c-about").forEach((s) => s.remove());
-}
 
 const ARROW = `<span class="go" aria-hidden="true"><svg viewBox="0 0 22 12"><path d="M0 6h21M15.5.5 21 6l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>`;
 
@@ -477,11 +384,6 @@ function phonePages(root) {
     }
     worlds.querySelector(".worlds__bg")?.remove();
     root.querySelector(".reel")?.remove();
-    const line = document.createElement("p");
-    line.className = "hero__line";
-    line.dataset.i18n = "hero.line";
-    line.textContent = t("hero.line");
-    root.querySelector(".hero").append(line);
   }
 }
 
@@ -500,11 +402,6 @@ function widePages(root) {
     link.append(foot);
   });
   root.querySelector(".reel .media").setAttribute("data-wait", "");
-  // les noms des trois films passent au-dessus du voile, pour se lire vraiment
-  const row = document.createElement("div");
-  row.className = "hero__labels";
-  row.append(...root.querySelectorAll(".hero__label"));
-  root.querySelector(".hero__stage").append(row);
 }
 
 /**
@@ -524,12 +421,10 @@ function worldPages(root) {
   if (scene) { hero.classList.add("is-scene"); m.removeAttribute("data-media"); }
   else if (upright && resolvePath(`phone.${cat}Open`)) m.dataset.media = `phone.${cat}Open`;
   hero.querySelector(".c-hero__meta").insertAdjacentHTML("beforeend", `<a class="scene__skip" href="#films" data-i18n="scene.skip">${t("scene.skip")}</a>`);
-  const about = root.querySelector(".c-about");
   if (!phone) {
     if (scene) { const track = document.createElement("div"); track.className = "scene__track"; hero.append(track); }
     else m.setAttribute("data-wait", ""); // le film s'arrête quand on arrive aux films de la page (category.js)
     pin.insertAdjacentHTML("beforeend", `<i class="c-hero__veil" aria-hidden="true"></i>`);
-    if (about) { about.querySelectorAll(".c-about__bg, .overline").forEach((e) => e.remove()); hero.append(about); }
   }
 
   const next = root.querySelector(".c-next");
@@ -551,12 +446,8 @@ function worldPages(root) {
 export function buildMedia(root = document) {
   phonePages(root);
   widePages(root);
-  dropAboutOnPhone(root);
   worldPages(root);
   buildGalleries(root);
-  dropMissingPortraits(root);
-  phoneHero(root);
-  trioHero(root);
   unlockOnTouch();
   const slots = [];
   const touch = !matchMedia("(hover: hover)").matches;
@@ -635,7 +526,6 @@ export function buildMedia(root = document) {
 }
 
 export function releaseMedia(root) {
-  root.querySelectorAll(".hero__tri").forEach((t) => { if (t._trio) { t._trio.destroy(); t._trio = null; } });
   root.querySelectorAll(".media[data-media]").forEach((el) => {
     const s = el._slot;
     if (!s) return;

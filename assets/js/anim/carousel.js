@@ -36,7 +36,7 @@ const SETTINGS = {
 };
 
 const INTRO_LENGTH = { assemble: 1500, none: 0 };
-const TILES = 8;
+const TILES = 8, TILES_WIDE = 5;  // écran large : les cartes sont plus nombreuses et bien moins courbées
 const OVERLAP = 2.5;
 const DRAG_THRESHOLD = 5;
 const SPRING = 118;
@@ -59,10 +59,12 @@ export function createCarousel(root, films, onOpen) {
   const L = PANORAMA;
 
   // cartes : les films, répétés si besoin pour remplir l'anneau
-  const reps = Math.max(1, Math.ceil(SETTINGS.minCards / films.length));
-  const cards = Array.from({ length: films.length * reps }, (_, i) => ({ film: i % films.length, ...films[i % films.length] }));
-  const count = cards.length;
-  const step = 360 / count;
+  let cards, count, step;
+  const deal = (min) => {
+    count = films.length * Math.ceil(min / films.length);
+    cards = Array.from({ length: count }, (_, i) => ({ film: i % films.length, ...films[i % films.length] }));
+    step = 360 / count;
+  };
 
   const s = {
     intro: reduced ? "none" : SETTINGS.intro,
@@ -72,10 +74,15 @@ export function createCarousel(root, films, onOpen) {
     momentum: SETTINGS.momentum,
   };
 
-  let cardW, cardH, radius, perspective, tiles;
+  let cardW, cardH, radius, perspective, tiles, edge;
   const geometry = () => {
     // largeur des cartes proportionnelle au conteneur (158 px sur un téléphone de 390 px)
-    cardW = clamp(Math.round(Math.min(root.clientWidth * 0.405, innerHeight * 0.42)), 140, 300); // téléphone couché : la carte tient dans l'écran
+    const W = root.clientWidth, wide = W > 600;
+    cardW = wide ? clamp(Math.round(Math.min(W * 0.3, innerHeight * 0.36)), 140, 460) : clamp(Math.round(W * 0.405), 140, 300);
+    // écran large : assez de cartes pour que l'anneau dépasse l'écran. Avec 8 cartes seulement, celles des côtés
+    // passaient tout près de l'œil, géantes, et l'image était coupée en haut et en bas.
+    deal(wide ? Math.max(SETTINGS.minCards, Math.ceil((2 * Math.PI * W * 0.6) / (cardW + SETTINGS.gap))) : SETTINGS.minCards);
+    const T = wide ? TILES_WIDE : TILES;
     cardH = cardW / SETTINGS.aspectRatio;
     root.style.setProperty("--cc-h", `${Math.round(cardH)}px`);
     const n = Math.max(count, 3);
@@ -85,10 +92,13 @@ export function createCarousel(root, films, onOpen) {
     radius = Math.max(chord + (arc - chord) * L.curve, cardW * 0.6);
     perspective = radius;
     const bend = radius / L.curve;
-    tiles = Array.from({ length: TILES }, (_, index) => {
-      const len = cardW / TILES;
+    // la hauteur utile : celle des cartes au bord de l'écran, plus proches donc plus hautes que celle du milieu
+    edge = Math.atan(W / 2 / radius) / TO_RAD;
+    root.style.setProperty("--cc-view", wide ? `${Math.ceil(cardH / Math.cos(edge * TO_RAD) + cardH * 0.08)}px` : "");
+    tiles = Array.from({ length: T }, (_, index) => {
+      const len = cardW / T;
       const start = index * len - (index > 0 ? OVERLAP / 2 : 0);
-      const end = (index + 1) * len + (index < TILES - 1 ? OVERLAP / 2 : 0);
+      const end = (index + 1) * len + (index < T - 1 ? OVERLAP / 2 : 0);
       const center = (start + end) / 2 - cardW / 2;
       const alpha = center / bend;
       const shift = bend * Math.sin(alpha);
@@ -135,7 +145,7 @@ export function createCarousel(root, films, onOpen) {
       card.setAttribute("aria-roledescription", "slide");
       card.setAttribute("aria-label", item.title || "Film");
       tiles.forEach((tile) => {
-        const first = tile.index === 0, last = tile.index === TILES - 1, r = "var(--cc-radius)";
+        const first = tile.index === 0, last = tile.index === tiles.length - 1, r = "var(--cc-radius)";
         const t = document.createElement("div");
         t.className = "circular-carousel__tile";
         t.setAttribute("aria-hidden", "true");
@@ -299,7 +309,7 @@ export function createCarousel(root, films, onOpen) {
       const base = i * step;
       card.style.transform = `rotateY(${base}deg) translateZ(${-R * introCard(elapsed, base)}px)`;
       const world = wrap(base + angle);
-      card.style.visibility = Math.abs(world) > 86 ? "hidden" : "";
+      card.style.visibility = Math.abs(world) > Math.min(86, edge + step + 12) ? "hidden" : "";
       const facing = Math.cos(world * TO_RAD);
       card.style.setProperty("--cc-depth", (SETTINGS.depthFade * Math.pow((1 - facing) / 2, 1.25)).toFixed(3));
     }
@@ -458,9 +468,9 @@ export function createCarousel(root, films, onOpen) {
   root.addEventListener("wheel", onWheel, { passive: false });
   document.addEventListener("visibilitychange", onVisibility);
 
-  let lastW = 0;
+  let lastW = 0, lastH = innerHeight;
   const resize = new ResizeObserver(() => {
-    if (Math.abs(root.clientWidth - lastW) > 40) { lastW = root.clientWidth; stopPreview(); geometry(); buildCards(); }
+    if (Math.abs(root.clientWidth - lastW) > 40 || (root.clientWidth > 600 && Math.abs(innerHeight - lastH) > 60)) { lastW = root.clientWidth; lastH = innerHeight; stopPreview(); geometry(); buildCards(); state.angle = 0; state.velocity = 0; state.target = null; state.active = state.hoverIndex = -1; }
     measure(); render(performance.now()); wake();
   });
   // l'anneau se met en mouvement un peu avant d'arriver à l'écran ; l'extrait vidéo attend d'être vu

@@ -59,7 +59,6 @@ window.SITE = {
     yacht: {
       landing: { src: "media/yacht/landing.mp4", poster: "media/yacht/landing.jpg", ratio: "9:16" },
       hero: { src: "media/yacht/hero.mp4", poster: "media/yacht/hero.jpg" },
-      about: { src: "media/yacht/about.mp4", poster: "media/yacht/about.jpg" },
       portraitA: null,
       portraitB: null,
       films: [
@@ -86,7 +85,6 @@ window.SITE = {
     auto: {
       landing: { src: "media/auto/landing.mp4", poster: "media/auto/landing.jpg", ratio: "9:16" },
       hero: { src: "media/auto/hero.mp4", poster: "media/auto/hero.jpg" },
-      about: { src: "media/auto/about.mp4", poster: "media/auto/about.jpg" },
       portraitA: null,
       portraitB: null,
       films: [
@@ -115,7 +113,6 @@ window.SITE = {
     aviation: {
       landing: { src: "media/aviation/landing.mp4", poster: "media/aviation/landing.jpg", ratio: "9:16" },
       hero: { src: "media/aviation/hero.mp4", poster: "media/aviation/hero.jpg" },
-      about: { src: "media/aviation/hero.mp4", poster: "media/aviation/hero.jpg" },
       portraitA: null,
       portraitB: null,
       films: [
@@ -129,7 +126,6 @@ window.SITE = {
     // boucle muette au scroll ; `full` s'ouvre avec le son au clic
     showreel: { src: "media/yacht/hero.mp4", full: "media/yacht/show.mp4", poster: "media/yacht/show.jpg", ratio: "47:20" },
     // ordinateur : les trois films de l'accueil réunis dans un seul fichier (trois colonnes de 640 px : yacht, auto, aviation)
-    trio: { src: "media/leger/accueil-ordi.mp4", poster: "media/leger/accueil-ordi.jpg" },
     // ordinateur : les trois bandes de l'accueil et du menu Films, un seul film à trois étages de 1920 × 640 (yacht, voiture, jet)
     bands: { src: "media/leger/univers-ordi.mp4", poster: "media/leger/univers-ordi.jpg" },
     // téléphone : à l'accueil, un seul film (montage des trois) à la place du triptyque ;
@@ -190,7 +186,6 @@ window.SITE = {
       "scene.aviation.3": "Into the light",
       "showreel.desc": "Watch with sound",
       "loader.by": "Romeo · Valentin · Filmmakers",
-      "hero.tagline": "Moving images for the sea, the road and the sky",
       "hero.scroll": "Scroll",
       "cat.yacht": "Yacht",
       "cat.auto": "Automotive",
@@ -215,10 +210,6 @@ window.SITE = {
       "cursor.play": "Play",
       "cursor.drag": "Drag",
       "cursor.next": "Next",
-
-      "about.overline": "About us",
-      "about.roleA": "Filmmaker",
-      "about.roleB": "Filmmaker",
       "work.overline": "Latest productions",
       "work.title": "Recent work",
       "work.photos": "Stills",
@@ -229,20 +220,14 @@ window.SITE = {
       "next.hint": "Keep scrolling",
 
       "yacht.hero.sub": "Superyachts · Charters · Regattas",
-      "yacht.about.title": "We film the sea the way owners feel it.",
-      "yacht.about.text": "At sea and at anchor, from the air and on board. We travel light and stay out of the way.",
       "yacht.contact.title": "A yacht to film",
       "yacht.contact.wa": "Hello Romeo and Valentin, we have a yacht project to discuss.",
 
       "auto.hero.sub": "Launch films · Track · Collectors",
-      "auto.about.title": "We chase light, speed and the sound of the engine.",
-      "auto.about.text": "Car-to-car shots, night sessions, close-up details. One of us in the camera car, one on the ground.",
       "auto.contact.title": "A car to film",
       "auto.contact.wa": "Hello Romeo and Valentin, we have an automotive project to discuss.",
 
       "aviation.hero.sub": "Private jets · Charter · Air to air",
-      "aviation.about.title": "We film the moment an aircraft leaves the ground.",
-      "aviation.about.text": "From first light on the steps to the climb above the clouds. Every shoot is planned with the crew and the airport.",
       "aviation.contact.title": "An aircraft to film",
       "aviation.contact.wa": "Hello Romeo and Valentin, we have an aviation project to discuss.",
 
@@ -269,7 +254,6 @@ window.SITE = {
       "scene.aviation.3": "Vers la lumière",
       "showreel.desc": "À voir avec le son",
       "loader.by": "Romeo · Valentin · Vidéastes",
-      "hero.tagline": "Des images pour la mer, la route et le ciel",
       "hero.scroll": "Défiler",
       "cat.yacht": "Yacht",
       "cat.auto": "Automobile",
@@ -294,10 +278,6 @@ window.SITE = {
       "cursor.play": "Lire",
       "cursor.drag": "Glisser",
       "cursor.next": "Suite",
-
-      "about.overline": "À propos",
-      "about.roleA": "Vidéaste",
-      "about.roleB": "Vidéaste",
       "work.overline": "Nos dernières productions",
       "work.title": "Projets récents",
       "work.photos": "Photographies",
@@ -308,20 +288,14 @@ window.SITE = {
       "next.hint": "Continuez à défiler",
 
       "yacht.hero.sub": "Superyachts · Charter · Régates",
-      "yacht.about.title": "Nous filmons la mer comme les propriétaires la vivent.",
-      "yacht.about.text": "En mer et au mouillage, depuis les airs et à bord. Nous voyageons léger et restons discrets.",
       "yacht.contact.title": "Un yacht à filmer",
       "yacht.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet yacht à vous présenter.",
 
       "auto.hero.sub": "Films de lancement · Circuit · Collection",
-      "auto.about.title": "Nous suivons la lumière, la vitesse et le son du moteur.",
-      "auto.about.text": "Travellings de voiture à voiture, sessions de nuit, détails en gros plan. L'un dans la voiture caméra, l'autre au sol.",
       "auto.contact.title": "Une voiture à filmer",
       "auto.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet automobile à vous présenter.",
 
       "aviation.hero.sub": "Jets privés · Charter · Air-air",
-      "aviation.about.title": "Nous filmons l'instant où l'avion quitte le sol.",
-      "aviation.about.text": "De l'aube au pied de la passerelle à la montée au-dessus des nuages. Chaque tournage est préparé avec l'équipage et l'aéroport.",
       "aviation.contact.title": "Un avion à filmer",
       "aviation.contact.wa": "Bonjour Romeo et Valentin, nous avons un projet aviation à vous présenter.",
 

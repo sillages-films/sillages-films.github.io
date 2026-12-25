@@ -83,8 +83,7 @@ export function createScrollScene(hero, cfg, { reduced }) {
     const r = hero.getBoundingClientRect();
     if (r.bottom < -innerHeight || r.top > innerHeight * 2) return;
     fill();
-    const about = hero.querySelector(".c-about"); // ordinateur : le texte passe par-dessus la dernière image
-    const track = Math.max(1, hero.offsetHeight - canvas.parentElement.offsetHeight - (about ? about.offsetHeight : 0));
+    const track = Math.max(1, hero.offsetHeight - canvas.parentElement.offsetHeight);
     const goal = clamp(-r.top / track) * (n - 1);
     cur += (goal - cur) * (1 - Math.exp(-Math.min(delta, 64) / 90)); // suit le doigt sans à-coup
     if (Math.abs(goal - cur) < 0.05) cur = goal;

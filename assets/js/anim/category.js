@@ -1,8 +1,7 @@
 /*
- * Pages univers : l'ouverture (film ou scène 3D) avec son titre en bas à gauche, « About » qui passe par-dessus sur ordinateur,
+ * Pages univers : l'ouverture (film ou scène 3D) avec son titre en bas à gauche,
  * les films en carrousel, le mur de photos, et l'univers suivant qui s'ouvre sur tout l'écran.
  */
-import { splitWords } from "./ui.js?v=33";
 import { reveals } from "./reveal.js?v=33";
 import { playSlot, filmReel, phonePortrait } from "../media.js?v=33";
 import { openingPhone, nextPhone } from "./phone.js?v=33";
@@ -39,7 +38,6 @@ export function initCategory(ctx) {
   const mask = hero.querySelector(".c-hero__mask");
   const hmedia = hero.querySelector(".media");
   const meta = hero.querySelector(".c-hero__meta");
-  const about = hero.querySelector(".c-about");
   const phone = phonePortrait.matches;
   let scene = null;
   const opening = openingPhone(hero);
@@ -60,24 +58,13 @@ export function initCategory(ctx) {
   }
 
   const g = gsap.context(() => {
-    /* ─── OUVERTURE (ordinateur) : le texte monte par-dessus l'image, qui s'assombrit ─── */
+    /* ─── OUVERTURE (ordinateur) : l'image s'assombrit en laissant la place aux films ─── */
     if (!phone) {
-      const before = { trigger: about || hero, start: about ? "top bottom" : "bottom bottom", end: about ? "top 35%" : "bottom 35%", scrub: true };
+      const before = { trigger: hero, start: "bottom bottom", end: "bottom 35%", scrub: true };
       gsap.fromTo(hero.querySelector(".c-hero__veil"), { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: before });
       const notes = hero.querySelectorAll(".scene__note");
-      if (notes.length) gsap.fromTo(notes, { opacity: 1 }, { opacity: 0, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: "top 70%" } });
-      gsap.fromTo(cfg ? [meta] : [mask, meta], { opacity: 1, y: 0 }, { opacity: 0, y: -40, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: about ? "top 55%" : "bottom 60%" } });
-    }
-
-    /* ─── ABOUT ─── */
-    const text = root.querySelector(".c-about__text"); // absent sur téléphone tenu droit
-    if (text) {
-    const sw = splitWords(text);
-    splits.push(sw);
-    gsap.to(sw.words, {
-      opacity: 1, stagger: 0.06, ease: "none",
-      scrollTrigger: { trigger: text, start: "top 82%", end: "bottom 58%", scrub: true },
-    });
+      if (notes.length) gsap.fromTo(notes, { opacity: 1 }, { opacity: 0, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: "bottom 70%" } });
+      gsap.fromTo(cfg ? [meta] : [mask, meta], { opacity: 1, y: 0 }, { opacity: 0, y: -40, ease: "none", immediateRender: false, scrollTrigger: { ...before, end: "bottom 60%" } });
     }
 
     /* ─── PHOTOS : mur de galerie ─── */

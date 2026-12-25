@@ -11,8 +11,17 @@
   --mono: 64px;
 }
 @supports (height: 1svh) { :root { --full: 100svh; } }
-html, body { background: #15191d; }
-:root { --bg: #15191d; }
+html, body { background: #0c0d0f; }
+:root { --bg: #0c0d0f; }
+
+/* ─── Le métal brossé, un seul fond continu sous toute la page (posé par app.js) ─── */
+.fond { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.fond img { position: absolute; max-width: none; }
+/* l'accueil se lève du noir quand le métal est prêt ; secours si le script ne tourne pas */
+html:not(.is-loaded):has(.hero) body { opacity: 0; animation: fond-secours 0.6s ease-out 4s forwards; }
+@keyframes fond-secours { to { opacity: 1; } }
+html:has(.hero) .loader { display: none; }
+.loader__half, .bands__half { background: #0c0d0f; }
 
 /* ─── L'en-tête : des mots, sans barre ; une ombre sans bord quand la page passe dessous ─── */
 .header::before {
@@ -45,11 +54,14 @@ html.has-films-menu .header::before { opacity: 0.8; }
 }
 html.has-films-menu .header__nav a:not([aria-expanded]):not(:hover), html.has-films-menu .header__tools:not(:hover) { opacity: 0.6; }
 
-/* ─── Accueil : les trois films du haut mènent chacun à leur univers ─── */
-.hero__panel { cursor: pointer; }
-.hero__labels { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); pointer-events: none; }
-.hero__label { position: static; padding: 0 28px 30px; font-size: 14px; letter-spacing: 0.18em; color: #fff; }
-.hero__tagline { letter-spacing: 0.2em; opacity: 1; }
+/* ─── Accueil : le logo est gravé dans le métal ; le monogramme du menu n'arrive qu'ensuite ─── */
+.header__brand { transition: opacity 0.45s var(--ease-out), visibility 0.45s; }
+html[data-page="home"]:not(.has-films-menu) .header:not(.is-solid) .header__brand { opacity: 0; visibility: hidden; }
+.hero { height: var(--full); }
+.hero__line {
+  position: absolute; left: var(--gutter); right: var(--gutter); bottom: var(--foot); z-index: 3; margin: 0;
+  font-size: 14px; line-height: 1.6; letter-spacing: 0.18em; text-align: center; color: var(--fg);
+}
 
 /* ─── Les trois univers en bandes (accueil et menu Films) ─── */
 .worlds { height: var(--full); min-height: 0; padding: 0; display: block; overflow: hidden; background: #0e1114; }
@@ -100,11 +112,6 @@ html.has-films-menu .header__nav a:not([aria-expanded]):not(:hover), html.has-fi
 .scene__note.is-on { clip-path: inset(-10% 0 -10% 0); transform: none; }
 .c-hero__veil { position: absolute; inset: 0; z-index: 2; background: rgba(var(--night), 0.8); opacity: 0; pointer-events: none; }
 .c-hero__mask { z-index: 3; }
-.c-hero .c-about { position: relative; z-index: 4; min-height: 0; padding: 12vh var(--gutter) 26vh; overflow: visible; }
-.c-hero .c-about__grid { grid-template-columns: minmax(0, clamp(480px, 42vw, 820px)); }
-.c-hero .c-about__title { margin: 0; font-size: clamp(32px, 3.3vw, 62px); line-height: 1.08; text-wrap: balance; }
-.c-hero .c-about__text { margin-top: 5vh; font-size: clamp(20px, 1.75vw, 30px); line-height: 1.45; text-wrap: pretty; }
-.c-hero .c-about__text .word { opacity: 0.3; }
 
 /* ─── Films, photos, contact ─── */
 .c-work { padding: 14vh var(--gutter) 10vh; }
@@ -114,6 +121,7 @@ html.has-films-menu .header__nav a:not([aria-expanded]):not(:hover), html.has-fi
 .films__title { font-size: 14px; letter-spacing: 0.16em; margin-top: 18px; }
 .stills__head .overline { font-size: 14px; letter-spacing: 0.16em; color: var(--fg); }
 .contact, .c-contact { background: none; }
+.c-contact { padding-bottom: 14vh; }
 .reel__hint { font-size: 13px; letter-spacing: 0.2em; }
 
 /* ─── Univers suivant : l'image remplit l'écran, le pied de page est posé dessus ─── */

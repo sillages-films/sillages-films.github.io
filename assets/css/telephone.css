@@ -26,7 +26,7 @@ html, body { background: #0c0d0f; }
 /* la page se lève du noir quand le haut du fond est prêt ; secours si le script ne tourne pas */
 html:not(.is-loaded) body { opacity: 0; animation: fond-secours 0.6s ease-out 4s forwards; }
 @keyframes fond-secours { to { opacity: 1; } }
-.loader, .hero__stage, .hero__tagline, .hero__name { display: none; }
+.loader { display: none; }
 
 /* ─── Le menu : des mots posés sur l'image, sans barre ni bouton plein ─── */
 .header {
@@ -234,7 +234,6 @@ html.is-opening::view-transition-new(root) { animation: opening 0.9s cubic-bezie
   .header::before { height: calc(var(--over) + 24px); }
   :root { --foot: calc(var(--full) - var(--sill) + 16px); }
   .c-hero__mask { padding-bottom: calc(var(--foot) + 56px); }
-  .hero__mark { opacity: 1 !important; top: 36%; width: 52vw; }
   .films-menu__slot:nth-child(n) { top: 0; height: 100%; width: 33.34%; }
   .films-menu__slot:nth-child(2) { left: 33.33%; } .films-menu__slot:nth-child(3) { left: 66.66%; }
   .films-menu__name { font-size: 26px; }

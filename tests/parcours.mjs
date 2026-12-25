@@ -168,8 +168,10 @@ const T = {
     const survol = (p, x, y) => p.s("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     const suite = {
       accueil: async () => page("index.html", PC, async (p) => {
-        ok(await p.until(`${joue}.join() === "accueil-ordi.mp4"`), `accueil : ${await p.ev(joue)}`);
-        await p.ev("window.scrollTo(0, innerHeight * 0.92)");
+        const metal = await p.ev(`(() => { const i = document.querySelector(".fond img"), r = i.getBoundingClientRect(); return i.naturalWidth > 0 && r.left <= 0 && r.right >= innerWidth && r.top <= 0 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 3; })()`);
+        ok(metal, "accueil : le métal ne couvre pas l'écran, ou le logo n'est pas au milieu");
+        ok(!(await p.ev(joue)).length, `accueil : ${await p.ev(joue)}`);
+        await p.ev("window.scrollTo(0, innerHeight)");
         ok(await p.until(`${joue}.join() === "univers-ordi.mp4"`), `bandes : ${await p.ev(joue)}`); await sleep(1200);
         await survol(p, 700, 500); await sleep(1200);
         const h = await p.ev(`(() => { const m = document.querySelectorAll(".band .world")[1].style.clipPath.match(/inset\\(([\\d.]+)px 0(?:px)? ([\\d.]+)px/); return m && 1 - (+m[1] + +m[2]) / innerHeight; })()`);
@@ -180,7 +182,7 @@ const T = {
         ok(!p.errors.length, p.errors.join(" | "));
       }),
       showreel: async () => page("index.html", PC, async (p) => {
-        await p.ev("window.scrollTo(0, innerHeight * 0.92)"); await sleep(1500);
+        await p.ev("window.scrollTo(0, innerHeight)"); await sleep(1500);
         await p.ev(top(".reel", 0)); await sleep(2500);
         const v = await p.ev(joue); ok(v.length === 1 && v[0] !== "univers-ordi.mp4", `showreel : ${v}`);
       }),
@@ -198,6 +200,15 @@ const T = {
         ok((await p.ev(px)) !== a, "la scène du jet n'avance pas au défilement");
         ok(!p.errors.length, p.errors.join(" | "));
       }),
+      carrousel: async () => { await Promise.all([[1440, 900], [1920, 1080], [1024, 768]].map((taille) => page("yacht.html", { taille }, async (p) => {
+        ok(!(await p.ev(`document.querySelectorAll(".c-about").length`)), "« About » est encore là");
+        await p.ev(top(".films__ring", 200)); await sleep(4000);
+        const c = await p.ev(`(() => { const b = document.querySelector(".films__ring").getBoundingClientRect(); const t = [...document.querySelectorAll(".circular-carousel__card")].filter((x) => x.style.visibility !== "hidden").flatMap((x) => [...x.children]).map((x) => x.getBoundingClientRect()).filter((r) => r.right > 0 && r.left < innerWidth); return t.length ? Math.round(Math.max(...t.map((r) => Math.max(b.top - r.top, r.bottom - b.bottom)))) : 999; })()`);
+        ok(c <= 0, `carrousel coupé de ${c} px en ${taille}`);
+        const f = await p.ev(`(() => { const a = [...document.querySelectorAll(".fond img")].map((i) => i.getBoundingClientRect()); return a.every((r, i) => !i || (a[i - 1].bottom >= r.top && a[i - 1].bottom - r.top < 3)); })()`);
+        ok(f, `un vide entre deux panneaux du métal en ${taille}`);
+        ok(!p.errors.length, p.errors.join(" | "));
+      }))); },
       suivant: async () => page("yacht.html", PC, async (p) => {
         for (let i = 0; i < 80 && !(await p.ev("scrollY + innerHeight >= document.documentElement.scrollHeight - 4")); i++) {
           await p.ev("window.scrollBy(0, 300)"); await sleep(90);
