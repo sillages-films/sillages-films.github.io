@@ -2,11 +2,11 @@
  * Accueil sur ordinateur : le métal brossé et le logo gravé (posés par app.js), comme au téléphone. On descend simplement
  * vers les trois univers en bandes, qui jouent leur film (bands.js). Puis showreel, contact.
  */
-import { splitChars } from "./ui.js?v=33";
-import { reveals } from "./reveal.js?v=33";
-import { phonePortrait, playSlot } from "../media.js?v=33";
-import { initHomePhone, letters } from "./phone.js?v=33";
-import { wideBands, openFrom } from "./bands.js?v=33";
+import { splitChars } from "./ui.js?v=34";
+import { reveals } from "./reveal.js?v=34";
+import { phonePortrait, playSlot } from "../media.js?v=34";
+import { initHomePhone, letters } from "./phone.js?v=34";
+import { wideBands, openFrom } from "./bands.js?v=34";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;

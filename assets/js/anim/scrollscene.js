@@ -4,8 +4,8 @@
  * l'appareil n'a donc aucune 3D à calculer. Pour ajouter la voiture ou le yacht : déposer les images dans
  * media/scenes/, puis remplir `scenes` dans config.js. Rien d'autre à changer.
  */
-import { t } from "../i18n.js?v=33";
-import { phonePortrait } from "../media.js?v=33";
+import { t } from "../i18n.js?v=34";
+import { phonePortrait } from "../media.js?v=34";
 
 const gsap = window.gsap;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

@@ -2,7 +2,7 @@
  * Transitions entre pages (Barba) : l'ouverture « Cinéma » (wake.js) partout ;
  * les volets (`bands`) servent au changement de langue et quand les animations sont réduites.
  */
-import { wakeTransition } from "./wake.js?v=33";
+import { wakeTransition } from "./wake.js?v=34";
 
 const gsap = window.gsap;
 

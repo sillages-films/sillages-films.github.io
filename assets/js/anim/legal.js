@@ -1,6 +1,6 @@
 /* Pages juridiques : titre en lettres, sommaire, sections révélées. */
-import { splitChars } from "./ui.js?v=33";
-import { reveals } from "./reveal.js?v=33";
+import { splitChars } from "./ui.js?v=34";
+import { reveals } from "./reveal.js?v=34";
 
 const gsap = window.gsap;
 

@@ -3,11 +3,11 @@
  * Téléphone : le film de l'accueil, découpé par bandFilms. Ordinateur : bands.js, la bande visée par la souris s'ouvre.
  * Se ferme en touchant « Films » de nouveau, avec Échap ou en choisissant un univers.
  */
-import { phonePortrait, versioned } from "../media.js?v=33";
-import { t } from "../i18n.js?v=33";
-import { pushOverlay, popOverlay } from "./overlay.js?v=33";
-import { bandFilms } from "./phone.js?v=33";
-import { wideBands } from "./bands.js?v=33";
+import { phonePortrait, versioned } from "../media.js?v=34";
+import { t } from "../i18n.js?v=34";
+import { pushOverlay, popOverlay } from "./overlay.js?v=34";
+import { bandFilms } from "./phone.js?v=34";
+import { wideBands } from "./bands.js?v=34";
 
 const gsap = window.gsap;
 

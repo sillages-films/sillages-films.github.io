@@ -1,8 +1,8 @@
 /* Lightbox : le média s'agrandit depuis sa vignette, navigation clavier et glisser. */
-import { cloneSlot } from "../media.js?v=33";
-import { t } from "../i18n.js?v=33";
+import { cloneSlot } from "../media.js?v=34";
+import { t } from "../i18n.js?v=34";
 
-import { pushOverlay, popOverlay } from "./overlay.js?v=33";
+import { pushOverlay, popOverlay } from "./overlay.js?v=34";
 
 const gsap = window.gsap;
 

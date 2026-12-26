@@ -2,11 +2,11 @@
  * Pages univers : l'ouverture (film ou scène 3D) avec son titre en bas à gauche,
  * les films en carrousel, le mur de photos, et l'univers suivant qui s'ouvre sur tout l'écran.
  */
-import { reveals } from "./reveal.js?v=33";
-import { playSlot, filmReel, phonePortrait } from "../media.js?v=33";
-import { openingPhone, nextPhone } from "./phone.js?v=33";
-import { createScrollScene } from "./scrollscene.js?v=33";
-import { createCarousel } from "./carousel.js?v=33";
+import { reveals } from "./reveal.js?v=34";
+import { playSlot, filmReel, phonePortrait } from "../media.js?v=34";
+import { openingPhone, nextPhone } from "./phone.js?v=34";
+import { createScrollScene } from "./scrollscene.js?v=34";
+import { createCarousel } from "./carousel.js?v=34";
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;

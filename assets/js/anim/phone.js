@@ -4,10 +4,10 @@
  *    puis le showreel, qui s'ouvre par le milieu (wake.js).
  *  · Un seul film joue à la fois.
  */
-import { playOnly, playSlot, reducedMotion, versioned } from "../media.js?v=33";
-import { fitFont } from "./ui.js?v=33";
-import { reveals } from "./reveal.js?v=33";
-import { openIn } from "./wake.js?v=33";
+import { playOnly, playSlot, reducedMotion, versioned } from "../media.js?v=34";
+import { fitFont } from "./ui.js?v=34";
+import { reveals } from "./reveal.js?v=34";
+import { openIn } from "./wake.js?v=34";
 
 const gsap = window.gsap; const SITE = window.SITE;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

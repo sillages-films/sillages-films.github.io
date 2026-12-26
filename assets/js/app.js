@@ -1,17 +1,17 @@
 /*
  * Point d'entrée : scroll fluide, langue, thème, navigation Barba et vues.
  */
-import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=33";
-import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=33";
-import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=33";
-import { filmsMenu } from "./anim/filmsmenu.js?v=33";
-import { specularButtons } from "./anim/specular.js?v=33";
-import { runLoader } from "./anim/preloader.js?v=33";
-import { initHome } from "./anim/home.js?v=33";
-import { initCategory } from "./anim/category.js?v=33";
-import { initLegal } from "./anim/legal.js?v=33";
-import { createLightbox } from "./anim/lightbox.js?v=33";
-import { transitions, bands } from "./anim/transitions.js?v=33";
+import { buildMedia, releaseMedia, tickMedia, initMediaObserver, phonePortrait } from "./media.js?v=34";
+import { initialLang, saveLang, applyI18n, lang, pageTitle } from "./i18n.js?v=34";
+import { magnetic, rollLinks, motion, progress } from "./anim/ui.js?v=34";
+import { filmsMenu } from "./anim/filmsmenu.js?v=34";
+import { specularButtons } from "./anim/specular.js?v=34";
+import { runLoader } from "./anim/preloader.js?v=34";
+import { initHome } from "./anim/home.js?v=34";
+import { initCategory } from "./anim/category.js?v=34";
+import { initLegal } from "./anim/legal.js?v=34";
+import { createLightbox } from "./anim/lightbox.js?v=34";
+import { transitions, bands } from "./anim/transitions.js?v=34";
 
 const { gsap, ScrollTrigger, SplitText, Flip, CustomEase, Lenis, barba } = window;
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, CustomEase);

@@ -3,8 +3,8 @@
  * L'image s'ouvre depuis une ligne au milieu de l'écran, comme un format cinéma qui s'élargit.
  */
 
-import { firstFrame } from "./scrollscene.js?v=33";
-import { openFrom } from "./bands.js?v=33";
+import { firstFrame } from "./scrollscene.js?v=34";
+import { openFrom } from "./bands.js?v=34";
 
 const gsap = window.gsap;
 

@@ -2,7 +2,7 @@
  * Ordinateur : les trois univers en bandes sur tout l'écran (accueil et menu Films). Un seul film à trois étages, peint dans
  * un seul canvas : Chrome ne lit qu'une vidéo. La bande visée par la souris s'ouvre, les deux autres se resserrent et s'assombrissent.
  */
-import { reducedMotion, versioned } from "../media.js?v=33";
+import { reducedMotion, versioned } from "../media.js?v=34";
 
 const gsap = window.gsap;
 const TW = 1920, TH = 640;          // un étage du film

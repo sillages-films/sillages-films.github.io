@@ -11,7 +11,7 @@
 window.SITE = {
   brand: "SILLAGES",
   // numéro de version des fichiers : à augmenter quand on remplace une vidéo ou une photo (le navigateur reprend la nouvelle)
-  version: 27,
+  version: 28,
   // nom sur l'accueil : blanc (aplat, sans chrome), ou un chrome : nuit, sombre, ardoise, neutre, froid, fort, miroir, doux, tube, ou aplat (papier)
   nameChrome: "blanc",
   // film du monogramme à l'ouverture : "sans-fond" (vraie transparence, sans sol ni reflet) ou "fond" (fond noir, reflet au sol)
